@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SMX Fantasy</title>
+<meta name="claude:search" content="A fantasy league app for supercross and motocross. Each manager claims a team, drafts riders, sets an all-star and two active riders each week, picks a race number, claims riders off waivers and makes trades. It shows weekly matchups, standings, playoffs and past seasons, in number-plate yellow, black and white. Also: SX and MX fantasy, moto fantasy league manager.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,800&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131311);--ink:light-dark(#141412,#f5f4ef);--mut:light-dark(#5d5c55,#a9a79c);--line:light-dark(#dddbd2,#35342f);--soft:light-dark(#f3f2ec,#1f1e1b);--yel:#ffd21a;--red:light-dark(#cf1722,#ff5a5f);--plate:#cf1722;--ok:light-dark(#14713c,#5fce8b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3,.num,.plate{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:26px}h3{font-size:20px}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--yel);color:#141412;flex:none}
+header>div{max-width:1040px;margin:auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+header h1{font-size:30px;font-style:italic;font-weight:800;flex:1}
+header small{display:block;font:500 14px/1.2 Barlow,sans-serif;font-style:normal}
+.chip{border:2px solid #141412;background:none;border-radius:6px;padding:0 12px;min-height:44px;font-weight:600;color:#141412}
+#view{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#view>*{max-width:1040px;margin-inline:auto;padding-inline:16px}
+nav{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);max-width:100%}
+nav button{background:none;border:0;border-top:4px solid transparent;min-height:54px;padding:4px 2px;font-weight:600;font-size:14px;color:var(--mut)}
+nav button[aria-current]{color:var(--ink);border-top-color:var(--plate)}
+@media(min-width:760px){nav{order:1;border-top:0;border-bottom:1px solid var(--line);padding-inline:max(0px,calc((100% - 1040px)/2))}nav button{border-top:0;border-bottom:4px solid transparent;font-size:16px}nav button[aria-current]{border-bottom-color:var(--plate)}#view{order:2}}
+section{padding-block:20px}
+section+section{border-top:1px solid var(--line)}
+.head{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}.head h2,.head h3{flex:1}
+.mut{color:var(--mut);font-size:15px}.err{color:var(--red);font-weight:600}.ok{color:var(--ok);font-weight:600}
+.btn{flex:none;max-width:100%;min-height:44px;border-radius:6px;border:2px solid var(--ink);background:none;padding:6px 16px;font-weight:600}
+.btn.go{background:var(--ink);color:var(--bg)}.btn.sm{padding:4px 12px;font-size:15px}.btn[disabled]{opacity:.4;cursor:default}.btn.warn{border-color:var(--red);color:var(--red)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input,select,textarea{background:var(--bg);border:1.5px solid var(--mut);border-radius:6px;min-height:44px;padding:8px 10px;width:100%;font-size:16px}
+label{font-weight:600;font-size:15px;display:block}label input,label select,label textarea{margin-top:4px;font-weight:400}
+.plate{--c:#fff;--t:#141412;display:inline-grid;place-items:center;flex:none;width:44px;height:38px;color:var(--t);font-size:22px;font-weight:700;position:relative;isolation:isolate}
+.plate::before,.plate::after{content:"";position:absolute;inset:0;z-index:-1;background:#141412;clip-path:polygon(12% 0,88% 0,100% 22%,92% 78%,72% 100%,28% 100%,8% 78%,0 22%)}
+.plate::after{inset:2.5px;background:var(--c)}
+.plate.red{--c:#cf1722;--t:#fff}.plate.yel{--c:#ffd21a}
+:root[data-theme=dark] .plate::before{background:#77756b}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .plate::before{background:#77756b}}
+.plate.n3{font-size:17px}td .plate.n3{font-size:15px}.tm{display:flex;align-items:center;gap:8px}.match>.tm:last-child{flex-direction:row-reverse}.match .plate{width:36px;height:31px;font-size:18px}.match .plate.n3{font-size:14px}.rk{font-size:24px;min-width:24px;text-align:center}.bigp .plate{width:96px;height:80px;font-size:46px}.bigp .plate.n3{font-size:36px}
+.stage{background:var(--yel);color:#141412;max-width:none!important;padding-block:18px 26px;padding-inline:max(16px,calc((100% - 1008px)/2))!important}
+.stage .mut{color:#3d3a26}.stage .btn{border-color:#141412}.stage .btn.go{background:#141412;color:#fff}
+.stage :focus-visible{outline-color:#141412}
+.duel{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center;margin-block:14px}
+.duel .plate{width:min(38vw,190px);height:min(31vw,156px);font-size:min(17vw,86px);font-style:italic;font-weight:800}
+.duel .plate.n3{font-size:min(13vw,66px)}.duel .sc{display:block;font-size:44px}
+.duel b{display:block;font:700 24px/1.1 "Barlow Condensed",sans-serif;margin-top:8px}.duel i{font:italic 800 26px "Barlow Condensed",sans-serif}
+.list{list-style:none;margin:0;padding:0}.list>li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.list>li:first-child{border-top:0}
+.list .g{flex:1}.list b{font-weight:600}
+.match{display:grid;grid-template-columns:1fr 46px 46px 1fr;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.match>:last-child{text-align:right}.match .num{font-size:24px;text-align:center}.match .lose{color:var(--mut);font-weight:600}.match small{grid-column:1/-1;color:var(--mut);font-size:14px;margin-bottom:-6px}
+table{border-collapse:collapse;width:100%}th{font-size:14px;font-weight:600;color:var(--mut);text-align:right;padding:6px 4px}td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th.l,td.l{text-align:left}td .plate{width:36px;height:31px;font-size:18px}tr.me td{background:light-dark(#fff6cc,#332c0c)}
+.scroll{overflow-x:auto}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:6px;overflow:hidden;flex:none}
+.seg button{border:0;background:none;min-height:42px;padding:0 11px;font-weight:600;font-size:14px}.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.seg button.star[aria-pressed=true]{background:#cf1722;color:#fff}.seg button[disabled]{opacity:.35}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-block:14px 0}.tabs button{flex:none}
+.tabs .btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.note{background:var(--soft);border-radius:6px;padding:12px 14px;margin-block:10px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 32px}
+.pick{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500}.pick input{width:22px;min-height:22px;margin:0;flex:none;accent-color:#cf1722}
+.form{display:grid;gap:12px}.fin{width:64px;text-align:center;flex:none}
+details{border-top:1px solid var(--line)}summary{min-height:48px;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600}summary::after{content:"+";margin-left:auto;font-size:22px}details[open] summary::after{content:"–"}
+ol.rules{padding-left:24px;margin:0}ol.rules li{padding-block:5px;max-width:68ch}
+dialog{border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);max-width:min(440px,calc(100vw - 32px));width:100%;padding:20px;max-height:85vh;overflow:auto}dialog::backdrop{background:#000a}
+#toast{position:fixed;left:16px;right:16px;bottom:74px;margin:auto;max-width:440px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:6px;font-weight:600;z-index:9}#toast[hidden]{display:none}
+</style>
+<header><div><h1><span id="lname">SMX Fantasy</span><small id="sname">Opening the league…</small></h1><button class="chip" id="who" data-act="who">Pick team</button></div></header>
+<main id="view" tabindex="-1"><section><h2>Opening the league</h2><p class="mut">Loading teams, rosters and results.</p></section></main>
+<nav id="nav" aria-label="Sections"></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>window.SMX_SEED={"managers/logan": {"name": "Logan", "uid": null}, "managers/lacey": {"name": "Lacey", "uid": null}, "managers/danny": {"name": "Danny", "uid": null}, "managers/larry": {"name": "Larry", "uid": null}, "managers/tim": {"name": "Tim", "uid": null}, "managers/wyatt": {"name": "Wyatt", "uid": null}, "managers/everett": {"name": "Everett", "uid": null}, "managers/austin": {"name": "Austin", "uid": "local"}, "managers/dan": {"name": "Dan", "uid": null}, "managers/mason": {"name": "Mason", "uid": null}, "managers/marty": {"name": "Marty", "uid": null}, "seasons/mx-last": {"name": "Motocross", "disc": "mx", "teams": ["austin", "dan", "danny", "everett", "lacey", "larry", "logan", "marty", "mason", "tim", "wyatt"], "rounds": [{"name": "Fox Raceway", "m": [{"a": "logan", "b": "mason"}, {"a": "lacey", "b": "dan"}, {"a": "danny", "b": "austin"}, {"a": "larry", "b": "everett"}, {"a": "tim", "b": "wyatt"}, {"a": "logan", "b": "marty"}], "tot": {"logan": 95, "mason": 74, "lacey": 149, "dan": 122, "danny": 79, "austin": 133, "larry": 94, "everett": 68, "tim": 50, "wyatt": 119, "marty": 103}}, {"name": "Hangtown", "m": [{"a": "logan", "b": "dan"}, {"a": "lacey", "b": "austin"}, {"a": "danny", "b": "everett"}, {"a": "larry", "b": "wyatt"}, {"a": "tim", "b": "mason"}, {"a": "lacey", "b": "marty"}, {"a": "wyatt", "b": "mason"}], "tot": {"logan": 125, "dan": 96, "lacey": 57, "austin": 114, "danny": 135, "everett": 52, "larry": 80, "wyatt": 125, "tim": 60, "mason": 79, "marty": 100}}, {"name": "Thunder Valley", "m": [{"a": "logan", "b": "austin"}, {"a": "lacey", "b": "everett"}, {"a": "danny", "b": "wyatt"}, {"a": "larry", "b": "mason"}, {"a": "tim", "b": "dan"}, {"a": "danny", "b": "marty"}, {"a": "tim", "b": "larry"}], "tot": {"logan": 133, "austin": 131, "lacey": 96, "everett": 91, "danny": 129, "wyatt": 98, "larry": 79, "mason": 10, "tim": 95, "dan": 110, "marty": 78}}, {"name": "High Point", "m": [{"a": "logan", "b": "everett"}, {"a": "lacey", "b": "wyatt"}, {"a": "danny", "b": "mason"}, {"a": "larry", "b": "dan"}, {"a": "tim", "b": "austin"}, {"a": "larry", "b": "marty"}, {"a": "austin", "b": "everett"}], "tot": {"logan": 26, "everett": 102, "lacey": 109, "wyatt": 132, "danny": 137, "mason": 30, "larry": 22, "dan": 70, "tim": 111, "austin": 125, "marty": 47}}, {"name": "RedBud", "m": [{"a": "logan", "b": "wyatt"}, {"a": "lacey", "b": "mason"}, {"a": "danny", "b": "dan"}, {"a": "larry", "b": "austin"}, {"a": "tim", "b": "everett"}, {"a": "tim", "b": "marty"}, {"a": "dan", "b": "marty"}], "tot": {"logan": 14, "wyatt": 162, "lacey": 127, "mason": 26, "danny": 105, "dan": 129, "larry": 40, "austin": 118, "tim": 52, "everett": 105, "marty": 75}}, {"name": "Southwick", "m": [{"a": "logan", "b": "lacey"}, {"a": "danny", "b": "larry"}, {"a": "tim", "b": "logan"}, {"a": "wyatt", "b": "marty"}, {"a": "mason", "b": "everett"}, {"a": "dan", "b": "austin"}, {"a": "wyatt", "b": "everett"}], "tot": {"logan": 114, "lacey": 151, "danny": 132, "larry": 105, "tim": 39, "wyatt": 114, "marty": 73, "mason": 46, "everett": 20, "dan": 102, "austin": 86}}, {"name": "Spring Creek", "m": [{"a": "logan", "b": "danny"}, {"a": "lacey", "b": "larry"}, {"a": "tim", "b": "lacey"}, {"a": "wyatt", "b": "austin"}, {"a": "mason", "b": "marty"}, {"a": "dan", "b": "everett"}, {"a": "austin", "b": "marty"}], "tot": {"logan": 22, "danny": 103, "lacey": 121, "larry": 57, "tim": 103, "wyatt": 56, "austin": 118, "mason": 31, "marty": 58, "dan": 96, "everett": 62}}, {"name": "Washougal", "m": [{"a": "logan", "b": "larry"}, {"a": "lacey", "b": "danny"}, {"a": "tim", "b": "danny"}, {"a": "wyatt", "b": "dan"}, {"a": "mason", "b": "austin"}, {"a": "everett", "b": "marty"}, {"a": "dan", "b": "mason"}], "tot": {"logan": 101, "larry": 56, "lacey": 56, "danny": 88, "tim": 65, "wyatt": 132, "dan": 140, "mason": 70, "austin": 111, "everett": 32, "marty": 70}}, {"name": "Unadilla", "m": [{"a": "danny", "b": "marty"}, {"a": "wyatt", "b": "lacey"}, {"a": "logan", "b": "mason", "label": "Loser's bracket"}, {"a": "everett", "b": "larry", "label": "Loser's bracket"}], "tot": {"danny": 101, "marty": 3, "wyatt": 144, "lacey": 88, "logan": 83, "mason": 38, "everett": 86, "larry": 41}, "po": "Playoff round 1", "lu": {"logan": [{"n": "Michael Mosiman", "p": 36, "s": true}, {"n": "Max Vohland", "p": 0, "s": false}, {"n": "Jett Lawrence", "p": 47, "s": false}], "lacey": [{"n": "Hunter Lawrence", "p": 50, "s": true}, {"n": "Cornelius Tondel", "p": 11, "s": false}, {"n": "Caden Dudney", "p": 27, "s": false}], "danny": [{"n": "Cooper Webb", "p": 44, "s": true}, {"n": "Garrett Marchbanks", "p": 35, "s": false}, {"n": "Julien Beaumer", "p": 22, "s": false}], "larry": [{"n": "Haiden Deegan", "p": 0, "s": true}, {"n": "Justin Barcia", "p": 23, "s": false}, {"n": "Dilan Schwartz", "p": 18, "s": false}], "wyatt": [{"n": "Cole Davies", "p": 94, "s": true}, {"n": "Mikkel Haarup", "p": 20, "s": false}, {"n": "RJ Hampshire", "p": 30, "s": false}], "everett": [{"n": "Levi Kitchen", "p": 82, "s": true}, {"n": "Christian Craig", "p": 4, "s": false}, {"n": "Casey Cochran", "p": 0, "s": false}], "austin": [{"n": "Nate Thrasher", "p": 0, "s": true}, {"n": "Jordan Smith", "p": null, "s": false}, {"n": "Kayden Minear", "p": null, "s": false}], "dan": [{"n": "Chance Hymas", "p": 0, "s": true}, {"n": "Daxton Bennick", "p": null, "s": false}, {"n": "Jorge Prado", "p": null, "s": false}], "mason": [{"n": "Dean Wilson", "p": 0, "s": true}, {"n": "Jalek Swoll", "p": 0, "s": false}, {"n": "Carson Mumford", "p": 38, "s": false}], "marty": [{"n": "Dylan Ferrandis", "p": 0, "s": true}, {"n": "Deacon Denno", "p": 0, "s": false}, {"n": "Valentin Guillod", "p": 3, "s": false}]}}, {"name": "Budds Creek", "m": [{"a": "austin", "b": "wyatt"}, {"a": "dan", "b": "danny"}, {"a": "lacey", "b": "marty", "label": "5th place game"}, {"a": "logan", "b": "everett", "label": "7th place game"}, {"a": "larry", "b": "mason", "label": "9th place game"}], "tot": {"austin": 71, "wyatt": 128, "dan": 151, "danny": 117, "lacey": 107, "marty": 0, "logan": 94, "everett": 45, "larry": 38, "mason": 36}, "po": "Playoff round 2", "lu": {"logan": [{"n": "Jett Lawrence", "p": 78, "s": true}, {"n": "Max Vohland", "p": 0, "s": false}, {"n": "Michael Mosiman", "p": 16, "s": false}], "lacey": [{"n": "Caden Dudney", "p": 52, "s": true}, {"n": "Cornelius Tondel", "p": 5, "s": false}, {"n": "Hunter Lawrence", "p": 50, "s": false}], "danny": [{"n": "Julien Beaumer", "p": 64, "s": true}, {"n": "Garrett Marchbanks", "p": 24, "s": false}, {"n": "Cooper Webb", "p": 29, "s": false}], "larry": [{"n": "Haiden Deegan", "p": 0, "s": true}, {"n": "Justin Barcia", "p": 27, "s": false}, {"n": "Dilan Schwartz", "p": 11, "s": false}], "wyatt": [{"n": "RJ Hampshire", "p": 52, "s": true}, {"n": "Mikkel Haarup", "p": 31, "s": false}, {"n": "Cole Davies", "p": 45, "s": false}], "everett": [{"n": "Casey Cochran", "p": 0, "s": true}, {"n": "Christian Craig", "p": 15, "s": false}, {"n": "Levi Kitchen", "p": 30, "s": false}], "austin": [{"n": "Kayden Minear", "p": 58, "s": true}, {"n": "Jordan Smith", "p": 5, "s": false}, {"n": "Nate Thrasher", "p": 8, "s": false}], "dan": [{"n": "Jorge Prado", "p": 80, "s": true}, {"n": "Daxton Bennick", "p": 24, "s": false}, {"n": "Chance Hymas", "p": 47, "s": false}], "mason": [{"n": "Carson Mumford", "p": 36, "s": true}, {"n": "Jalek Swoll", "p": 0, "s": false}, {"n": "Dean Wilson", "p": 0, "s": false}], "marty": [{"n": "Dylan Ferrandis", "p": 0, "s": true}, {"n": "Deacon Denno", "p": 0, "s": false}, {"n": "Valentin Guillod", "p": 0, "s": false}]}}, {"name": "Ironman", "m": [{"a": "dan", "b": "wyatt"}, {"a": "austin", "b": "danny", "label": "3rd place game"}], "tot": {"dan": 168, "wyatt": 122, "austin": 100, "danny": 143}, "po": "Championship", "lu": {"danny": [{"n": "Garrett Marchbanks", "p": 62, "s": true}, {"n": "Julien Beaumer", "p": 47, "s": false}, {"n": "Cooper Webb", "p": 34, "s": false}], "wyatt": [{"n": "Cole Davies", "p": 58, "s": true}, {"n": "Mikkel Haarup", "p": 26, "s": false}, {"n": "RJ Hampshire", "p": 38, "s": false}], "austin": [{"n": "Nate Thrasher", "p": 50, "s": true}, {"n": "Jordan Smith", "p": 22, "s": false}, {"n": "Kayden Minear", "p": 28, "s": false}], "dan": [{"n": "Chance Hymas", "p": 94, "s": true}, {"n": "Daxton Bennick", "p": 24, "s": false}, {"n": "Jorge Prado", "p": 50, "s": false}]}}], "final": ["dan", "wyatt", "danny", "austin", "lacey", "marty", "logan", "everett", "larry", "mason", "tim"], "archive": true, "rosters": {"logan": {"riders": ["Jett Lawrence", "Max Vohland", "Michael Mosiman"]}, "lacey": {"riders": ["Hunter Lawrence", "Caden Dudney", "Daxton Bennick", "Pierce Brown", "Lux Turner", "Sacha Coenen"]}, "danny": {"riders": ["Julien Beaumer", "Garrett Marchbanks", "Cooper Webb"]}, "larry": {"riders": ["Haiden Deegan", "Justin Barcia", "Nate Thrasher", "Dilan Schwartz"]}, "tim": {"riders": ["Ryder DiFrancesco", "Aaron Plessinger", "Eli Tomac", "Drew Adams"]}, "wyatt": {"riders": ["Cole Davies", "RJ Hampshire", "Mikkel Haarup"]}, "everett": {"riders": ["Levi Kitchen", "Austin Forkner", "Max Anstie", "Casey Cochran", "Christian Craig"]}, "austin": {"riders": ["Seth Hammaker", "Jo Shimoda", "Coty Shock", "Lux Turner", "Kayden Minear", "Jordan Smith", "Nate Thrasher"]}, "dan": {"riders": ["Jorge Prado", "Chance Hymas", "Nick Romano", "Casey Cochran", "Daxton Bennick"]}, "mason": {"riders": ["Chase Sexton", "Carson Mumford", "Malcolm Stewart", "Ty Masterpool", "Lucas Coenen", "Dean Wilson", "Jalek Swoll"]}, "marty": {"riders": ["Dylan Ferrandis", "Justin Cooper", "Deacon Denno", "Valentin Guillod"]}}, "sort": 2}, "seasons/sx-last": {"name": "Supercross", "disc": "sx", "teams": ["austin", "dan", "everett", "larry", "marty", "mason", "tim", "wyatt"], "rounds": [{"name": "Anaheim 1", "m": [{"a": "marty", "b": "everett"}, {"a": "dan", "b": "tim"}, {"a": "austin", "b": "larry"}, {"a": "wyatt", "b": "mason"}], "tot": {"marty": 65, "everett": 49, "dan": 65, "tim": 33, "austin": 58, "larry": 51, "wyatt": 59, "mason": 67}}, {"name": "San Diego", "m": [{"a": "marty", "b": "tim"}, {"a": "dan", "b": "larry"}, {"a": "austin", "b": "mason"}, {"a": "wyatt", "b": "everett"}], "tot": {"marty": 62, "tim": 37, "dan": 66, "larry": 44, "austin": 73, "mason": 56, "wyatt": 60, "everett": 71}}, {"name": "Anaheim 2", "m": [{"a": "marty", "b": "larry"}, {"a": "dan", "b": "mason"}, {"a": "austin", "b": "wyatt"}, {"a": "tim", "b": "everett"}], "tot": {"marty": 65, "larry": 73, "dan": 73, "mason": 34, "austin": 50, "wyatt": 62, "tim": 49, "everett": 83}}, {"name": "Houston", "m": [{"a": "marty", "b": "mason"}, {"a": "dan", "b": "wyatt"}, {"a": "austin", "b": "everett"}, {"a": "tim", "b": "larry"}], "tot": {"marty": 61, "mason": 79, "dan": 65, "wyatt": 45, "austin": 34, "everett": 57, "tim": 54, "larry": 79}}, {"name": "Glendale", "m": [{"a": "marty", "b": "wyatt"}, {"a": "dan", "b": "austin"}, {"a": "mason", "b": "tim"}, {"a": "larry", "b": "everett"}], "tot": {"marty": 45, "wyatt": 56, "dan": 58, "austin": 76, "mason": 87, "tim": 25, "larry": 77, "everett": 61}}, {"name": "Seattle", "m": [{"a": "marty", "b": "austin"}, {"a": "dan", "b": "everett"}, {"a": "wyatt", "b": "tim"}, {"a": "mason", "b": "larry"}], "tot": {"marty": 55, "austin": 68, "dan": 67, "everett": 62, "wyatt": 64, "tim": 12, "mason": 70, "larry": 74}}, {"name": "Arlington", "m": [{"a": "marty", "b": "dan"}, {"a": "austin", "b": "tim"}, {"a": "wyatt", "b": "larry"}, {"a": "mason", "b": "everett"}], "tot": {"marty": 72, "dan": 83, "austin": 61, "tim": 35, "wyatt": 32, "larry": 41, "mason": 54, "everett": 64}}, {"name": "Daytona", "m": [{"a": "marty", "b": "mason"}, {"a": "dan", "b": "wyatt"}, {"a": "austin", "b": "everett"}, {"a": "tim", "b": "larry"}], "tot": {"marty": 72, "mason": 65, "dan": 73, "wyatt": 49, "austin": 55, "everett": 17, "tim": 53, "larry": 46}}, {"name": "Indianapolis", "m": [{"a": "marty", "b": "larry"}, {"a": "dan", "b": "mason"}, {"a": "austin", "b": "wyatt"}, {"a": "tim", "b": "everett"}], "tot": {"marty": 81, "larry": 56, "dan": 72, "mason": 20, "austin": 58, "wyatt": 55, "tim": 61, "everett": 36}}, {"name": "Birmingham", "m": [{"a": "marty", "b": "tim"}, {"a": "dan", "b": "larry"}, {"a": "austin", "b": "mason"}, {"a": "wyatt", "b": "everett"}], "tot": {"marty": 77, "tim": 60, "dan": 42, "larry": 22, "austin": 63, "mason": 76, "wyatt": 36, "everett": 16}}, {"name": "Detroit", "m": [{"a": "marty", "b": "austin"}, {"a": "dan", "b": "everett"}, {"a": "wyatt", "b": "tim"}, {"a": "mason", "b": "larry"}], "tot": {"marty": 79, "austin": 51, "dan": 16, "everett": 61, "wyatt": 28, "tim": 67, "mason": 86, "larry": 32}}, {"name": "St. Louis", "m": [{"a": "marty", "b": "wyatt"}, {"a": "dan", "b": "austin"}, {"a": "mason", "b": "tim"}, {"a": "larry", "b": "everett"}], "tot": {"marty": 67, "wyatt": 77, "dan": 48, "austin": 55, "mason": 75, "tim": 61, "larry": 51, "everett": 44}}, {"name": "Nashville", "m": [{"a": "marty", "b": "dan"}, {"a": "austin", "b": "tim"}, {"a": "wyatt", "b": "larry"}, {"a": "mason", "b": "everett"}], "tot": {"marty": 72, "dan": 83, "austin": 0, "tim": 32, "wyatt": 49, "larry": 23, "mason": 74, "everett": 70}}, {"name": "Cleveland", "m": [{"a": "marty", "b": "everett"}, {"a": "dan", "b": "tim"}, {"a": "austin", "b": "larry"}, {"a": "wyatt", "b": "mason"}], "tot": {"marty": 35, "everett": 65, "dan": 46, "tim": 45, "austin": 48, "larry": 25, "wyatt": 87, "mason": 32}}, {"name": "Philadelphia", "m": [{"a": "mason", "b": "everett"}, {"a": "wyatt", "b": "marty"}, {"a": "larry", "b": "tim", "label": "7th place game"}], "tot": {"mason": 87, "everett": 62, "wyatt": 53, "marty": 63, "larry": 44, "tim": 48}, "po": "Playoff round 1"}, {"name": "Denver", "m": [{"a": "dan", "b": "marty"}, {"a": "austin", "b": "mason"}, {"a": "wyatt", "b": "everett", "label": "5th place game"}], "tot": {"dan": 66, "marty": 67, "austin": 66, "mason": 73, "wyatt": 23, "everett": 41}, "po": "Playoff round 2"}, {"name": "Salt Lake City", "m": [{"a": "mason", "b": "marty"}, {"a": "dan", "b": "austin", "label": "3rd place game"}], "tot": {"mason": 56, "marty": 60, "dan": 52, "austin": 34}, "po": "Championship"}], "final": ["marty", "mason", "dan", "austin", "everett", "wyatt", "tim", "larry"], "archive": true, "rosters": {"marty": {"mvp": "Cole Davies", "steal": "Cole Davies (Round 3)", "riders": ["Cole Davies", "Eli Tomac", "Garrett Marchbanks", "Max Vohland", "Drew Adams", "Izaih Clark"]}, "dan": {"mvp": "Hunter Lawrence", "steal": "Max Anstie (Round 3)", "riders": ["Hunter Lawrence", "Max Anstie", "RJ Hampshire", "Devin Simonson", "Pierce Brown", "Colt Nichols", "Shane McElrath", "Jo Shimoda", "Mitchell Oldenburg"]}, "austin": {"mvp": "Haiden Deegan", "steal": "Haiden Deegan (Round 2)", "riders": ["Haiden Deegan", "Jo Shimoda", "Chance Hymas", "Aaron Plessinger", "Jordan Smith", "Parker Ross", "Colt Nichols", "Derek Kelley", "Henry Miller"]}, "wyatt": {"mvp": "Justin Cooper", "steal": "Joey Savatgy (Round 3)", "riders": ["Justin Cooper", "Joey Savatgy", "Nate Thrasher", "Jason Anderson", "Cullin Park", "Shane McElrath", "Jett Lawrence"]}, "mason": {"mvp": "Ken Roczen", "steal": "Seth Hammaker (Round 3)", "riders": ["Ken Roczen", "Seth Hammaker", "Levi Kitchen", "Hunter Yoder", "Justin Hill", "Austin Forkner", "Benny Bloss"]}, "larry": {"mvp": "Cooper Webb", "steal": "Ryder DiFrancesco (Round 3) & Cameron McAdoo (Round 5)", "riders": ["Cooper Webb", "Ryder DiFrancesco", "Cameron McAdoo", "Jalek Swoll", "Justin Barcia", "Freddie Noren"]}, "tim": {"mvp": "Malcolm Stewart", "riders": ["Malcolm Stewart", "Jorge Prado", "Carson Mumford", "Coty Shock", "Christian Craig", "Enzo Lopes"]}, "everett": {"mvp": "Chase Sexton", "steal": "Michael Mosiman (Round 4) & Daxton Bennick (Round 5)", "riders": ["Chase Sexton", "Daxton Bennick", "Michael Mosiman", "Dylan Ferrandis", "Justin Hill", "Justin Bogle", "Casey Cochran"]}}, "sort": 1, "mvp": "Ken Roczen (Mason)", "steal": "Cole Davies (Round 3, Marty)"}, "league/presets": {"sx": {"name": "Supercross 2027", "rounds": [{"name": "Anaheim 1", "lock": "2027-01-10T00:00:00Z", "m": []}, {"name": "San Diego", "lock": "2027-01-17T00:00:00Z", "m": []}, {"name": "Anaheim 2", "lock": "2027-01-24T00:00:00Z", "m": []}, {"name": "San Antonio", "lock": "2027-01-31T00:00:00Z", "m": []}, {"name": "Tampa", "lock": "2027-02-07T00:00:00Z", "m": []}, {"name": "Glendale", "lock": "2027-02-14T00:00:00Z", "m": []}, {"name": "Detroit", "lock": "2027-02-21T00:00:00Z", "m": []}, {"name": "Arlington", "lock": "2027-02-28T00:00:00Z", "m": []}, {"name": "Daytona", "lock": "2027-03-07T00:00:00Z", "m": []}, {"name": "Indianapolis", "lock": "2027-03-14T00:00:00Z", "m": []}, {"name": "Seattle", "lock": "2027-03-20T23:00:00Z", "m": []}, {"name": "Foxborough", "lock": "2027-04-03T23:00:00Z", "m": []}, {"name": "Baltimore", "lock": "2027-04-10T19:00:00Z", "m": []}, {"name": "East Rutherford", "lock": "2027-04-17T23:00:00Z", "m": []}, {"name": "Pittsburgh", "lock": "2027-04-24T23:00:00Z", "m": [], "po": "Playoff round 1"}, {"name": "Denver", "lock": "2027-05-08T23:00:00Z", "m": [], "po": "Playoff round 2"}, {"name": "Salt Lake City", "lock": "2027-05-15T23:00:00Z", "m": [], "po": "Championship"}]}, "mx": {"name": "Motocross 2027", "rounds": [{"name": "Fox Raceway", "lock": "2027-05-29T18:00:00Z", "m": []}, {"name": "Hangtown", "lock": "2027-06-05T20:00:00Z", "m": []}, {"name": "Thunder Valley", "lock": "2027-06-12T19:00:00Z", "m": []}, {"name": "High Point", "lock": "2027-06-19T17:00:00Z", "m": []}, {"name": "RedBud", "lock": "2027-07-03T17:00:00Z", "m": []}, {"name": "Southwick", "lock": "2027-07-10T17:00:00Z", "m": []}, {"name": "Spring Creek", "lock": "2027-07-17T18:00:00Z", "m": []}, {"name": "Washougal", "lock": "2027-07-24T20:00:00Z", "m": []}, {"name": "Unadilla", "lock": "2027-08-14T17:00:00Z", "m": [], "po": "Playoff round 1"}, {"name": "Budds Creek", "lock": "2027-08-21T17:00:00Z", "m": [], "po": "Playoff round 2"}, {"name": "Ironman", "lock": "2027-08-28T17:00:00Z", "m": [], "po": "Championship"}]}}, "league/main": {"name": "SMX Fantasy", "current": "sx-2027"}, "seasons/sx-2027": {"name": "Supercross 2027", "disc": "sx", "teams": ["austin", "dan", "everett", "larry", "marty", "mason", "tim", "wyatt"], "rounds": [{"name": "Anaheim 1", "lock": "2027-01-10T00:00:00Z", "m": []}, {"name": "San Diego", "lock": "2027-01-17T00:00:00Z", "m": []}, {"name": "Anaheim 2", "lock": "2027-01-24T00:00:00Z", "m": []}, {"name": "San Antonio", "lock": "2027-01-31T00:00:00Z", "m": []}, {"name": "Tampa", "lock": "2027-02-07T00:00:00Z", "m": []}, {"name": "Glendale", "lock": "2027-02-14T00:00:00Z", "m": []}, {"name": "Detroit", "lock": "2027-02-21T00:00:00Z", "m": []}, {"name": "Arlington", "lock": "2027-02-28T00:00:00Z", "m": []}, {"name": "Daytona", "lock": "2027-03-07T00:00:00Z", "m": []}, {"name": "Indianapolis", "lock": "2027-03-14T00:00:00Z", "m": []}, {"name": "Seattle", "lock": "2027-03-20T23:00:00Z", "m": []}, {"name": "Foxborough", "lock": "2027-04-03T23:00:00Z", "m": []}, {"name": "Baltimore", "lock": "2027-04-10T19:00:00Z", "m": []}, {"name": "East Rutherford", "lock": "2027-04-17T23:00:00Z", "m": []}, {"name": "Pittsburgh", "lock": "2027-04-24T23:00:00Z", "m": [], "po": "Playoff round 1"}, {"name": "Denver", "lock": "2027-05-08T23:00:00Z", "m": [], "po": "Playoff round 2"}, {"name": "Salt Lake City", "lock": "2027-05-15T23:00:00Z", "m": [], "po": "Championship"}], "sort": 3}, "pool/main": {"names": {"aaronplessinger": "Aaron Plessinger", "austinforkner": "Austin Forkner", "bennybloss": "Benny Bloss", "cadendudney": "Caden Dudney", "cameronmcadoo": "Cameron McAdoo", "carsonmumford": "Carson Mumford", "caseycochran": "Casey Cochran", "chancehymas": "Chance Hymas", "chasesexton": "Chase Sexton", "christiancraig": "Christian Craig", "coledavies": "Cole Davies", "coltnichols": "Colt Nichols", "cooperwebb": "Cooper Webb", "corneliustoendel": "Cornelius Toendel", "cotyschock": "Coty Schock", "cullinpark": "Cullin Park", "daxtonbennick": "Daxton Bennick", "deacondenno": "Deacon Denno", "deanwilson": "Dean Wilson", "derekkelley": "Derek Kelley", "devinsimonson": "Devin Simonson", "dilanschwartz": "Dilan Schwartz", "drewadams": "Drew Adams", "dylanferrandis": "Dylan Ferrandis", "elitomac": "Eli Tomac", "enzolopes": "Enzo Lopes", "freddienoren": "Freddie Noren", "garrettmarchbanks": "Garrett Marchbanks", "haidendeegan": "Haiden Deegan", "henrymiller": "Henry Miller", "hunterlawrence": "Hunter Lawrence", "hunteryoder": "Hunter Yoder", "izaihclark": "Izaih Clark", "jalekswoll": "Jalek Swoll", "jasonanderson": "Jason Anderson", "jettlawrence": "Jett Lawrence", "joshimoda": "Jo Shimoda", "joeysavatgy": "Joey Savatgy", "jordansmith": "Jordan Smith", "jorgeprado": "Jorge Prado", "julienbeaumer": "Julien Beaumer", "justinbarcia": "Justin Barcia", "justinbogle": "Justin Bogle", "justincooper": "Justin Cooper", "justinhill": "Justin Hill", "kaydenminear": "Kayden Minear", "kenroczen": "Ken Roczen", "levikitchen": "Levi Kitchen", "lucascoenen": "Lucas Coenen", "luxturner": "Lux Turner", "malcolmstewart": "Malcolm Stewart", "maxanstie": "Max Anstie", "maxvohland": "Max Vohland", "michaelmosiman": "Michael Mosiman", "mikkelhaarup": "Mikkel Haarup", "mitchelloldenburg": "Mitchell Oldenburg", "natethrasher": "Nate Thrasher", "nickromano": "Nick Romano", "parkerross": "Parker Ross", "piercebrown": "Pierce Brown", "rjhampshire": "RJ Hampshire", "ryderdifrancesco": "Ryder DiFrancesco", "sachacoenen": "Sacha Coenen", "sethhammaker": "Seth Hammaker", "shanemcelrath": "Shane McElrath", "tymasterpool": "Ty Masterpool", "valentinguillod": "Valentin Guillod"}}};</script>
+<script>
+// Standalone copy: keeps the whole league in this browser instead of a shared database.
+window.smxLocal = (() => {
+  const KEY = 'smx-league', subs = new Set(), cl = o => JSON.parse(JSON.stringify(o));
+  let store = cl(window.SMX_SEED);
+  const load = () => { try { const s = localStorage.getItem(KEY); if (s) store = JSON.parse(s); } catch {} };
+  load();
+  const fire = () => setTimeout(() => subs.forEach(f => f()), 0);
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { throw { code: 'quota_exceeded' }; } fire(); };
+  addEventListener('storage', e => { if (e.key === KEY) { load(); fire(); } });
+  const merge = (a, b) => { for (const k in b) { const o = x => x && typeof x === 'object' && !Array.isArray(x); if (o(b[k]) && o(a[k])) merge(a[k], b[k]); else a[k] = b[k]; } };
+  const meta = { fromCache: false };
+  const snap = p => ({ id: p.split('/').pop(), exists: p in store, data: () => store[p] && cl(store[p]), metadata: meta });
+  const watch = (get, f) => { const g = () => f(get()); subs.add(g); setTimeout(g, 0); return () => subs.delete(g); };
+  const doc = p => ({
+    get: async () => snap(p), set: async d => { store[p] = cl(d); save(); },
+    update: async d => { if (!(p in store)) throw { code: 'invalid_argument' }; merge(store[p], cl(d)); save(); },
+    delete: async () => { delete store[p]; save(); }, acquire: async () => ({ acquired: true }), onSnapshot: f => watch(() => snap(p), f)
+  });
+  const col = (c, w = [], o, n) => {
+    const get = () => {
+      const d = Object.keys(store).filter(p => p.startsWith(c + '/')).map(snap).filter(x => w.every(([f, , v]) => x.data()[f] === v));
+      if (o) d.sort((a, b) => a.data()[o] < b.data()[o] ? 1 : -1);
+      return { docs: d.slice(0, n || 9999), metadata: meta };
+    };
+    return { doc: i => doc(c + '/' + i), add: d => doc(c + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).set(d), where: (...a) => col(c, [...w, a], o, n), orderBy: f => col(c, w, f, n), limit: k => col(c, w, o, k), get: async () => get(), onSnapshot: f => watch(get, f) };
+  };
+  const db = { doc, collection: c => col(c) }, user = { id: async () => 'local', isOwner: async () => true, can: async () => true };
+  window.claude = { use: async n => n === 'db' ? db : n === 'user' ? user : null };
+  return {
+    backup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(store)], { type: 'application/json' })); a.download = 'smx-fantasy-backup.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
+    async restore(file) { const d = JSON.parse(await file.text()); if (!d['league/main'] || !d['pool/main']) throw Error('not a backup'); store = d; save(); }
+  };
+})();
+</script>
+<script>
+// League rules, kept free of page and storage code so they can be tested on their own.
+const L = {
+  SIZE: 5, ACTIVE: 3, DAY: 864e5,
+
+  // 25-22-20-18-17 ... 21st gets 1, 22nd gets 0. Same for a Supercross main and a Motocross moto.
+  points(pos) {
+    const p = parseInt(pos, 10);
+    if (!(p >= 1)) return 0;
+    return p <= 4 ? [25, 22, 20, 18][p - 1] : Math.max(0, 22 - p);
+  },
+  riderPoints: finishes => (finishes || []).reduce((t, p) => t + L.points(p), 0),
+
+  // A lineup is {star: name|null, act: [names]}.
+  lineupTotal(lu, pts) {
+    if (!lu) return 0;
+    return (lu.star ? 2 * (pts[lu.star] || 0) : 0) + (lu.act || []).reduce((t, n) => t + (pts[n] || 0), 0);
+  },
+
+  // rounds: [{po, m:[{a,b}]}]; totals: [ {team:pts} | null ] by round. A doubled-up team counts each matchup.
+  standings(teams, rounds, totals) {
+    const s = Object.fromEntries(teams.map(t => [t, { t, w: 0, l: 0, d: 0, pf: 0, g: 0, form: [] }]));
+    rounds.forEach((r, i) => {
+      if (r.po || !totals[i]) return;
+      for (const { a, b } of r.m || []) {
+        if (!s[a] || !s[b]) continue;
+        const x = totals[i][a] || 0, y = totals[i][b] || 0;
+        s[a].pf += x; s[b].pf += y; s[a].g++; s[b].g++;
+        const res = x === y ? ['d', 'd'] : x > y ? ['w', 'l'] : ['l', 'w'];
+        s[a][res[0]]++; s[b][res[1]]++; s[a].form.push(res[0]); s[b].form.push(res[1]);
+      }
+    });
+    const pct = q => q.g ? (q.w + q.d / 2) / q.g : 0;
+    return Object.values(s).sort((p, q) => pct(q) - pct(p) || q.pf - p.pf || teams.indexOf(p.t) - teams.indexOf(q.t));
+  },
+
+  // Worst team first; anyone who picked a rider up in the last three weeks goes behind everyone who hasn't.
+  waiverOrder(table, last, now) {
+    const worst = table.map(r => r.t).reverse();
+    const recent = t => last && last[t] && now - Date.parse(last[t]) < 21 * L.DAY;
+    return [...worst.filter(t => !recent(t)), ...worst.filter(recent)];
+  },
+
+  shuffle(a) {
+    a = [...a];
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  },
+
+  // Everyone races every round. With an odd number of teams someone doubles up, shared out so all play the same number.
+  schedule(teams, rounds) {
+    const n = teams.length;
+    if (n < 2) return Array.from({ length: rounds }, () => []);
+    if (n % 2 === 0) {
+      let out = [];
+      while (out.length < rounds) {
+        const t = L.shuffle(teams), lap = [];
+        for (let r = 0; r < n - 1; r++) {
+          lap.push(Array.from({ length: n / 2 }, (_, i) => ({ a: t[i], b: t[n - 1 - i] })));
+          t.splice(1, 0, t.pop());
+        }
+        out = out.concat(lap);
+      }
+      return out.slice(0, rounds);
+    }
+    let games = Math.ceil(rounds * (n + 1) / n);
+    if (n * games % 2) games++;
+    const extra = Array(rounds).fill(1);
+    let left = n * (games - rounds) - rounds;
+    for (let r = 0; left > 0; r = (r + 1) % rounds) if (extra[r] + 2 <= n) { extra[r] += 2; left -= 2; }
+    let best = null;
+    for (let tries = 0; tries < 300; tries++) {
+      const dbl = Object.fromEntries(teams.map(t => [t, 0])), met = {}, out = [];
+      let cost = 0;
+      for (let r = 0; r < rounds; r++) {
+        const two = L.shuffle(teams).sort((a, b) => dbl[a] - dbl[b]).slice(0, extra[r]);
+        two.forEach(t => dbl[t]++);
+        const slots = [...two, ...L.shuffle(teams)], ms = [];
+        while (slots.length) {
+          const a = slots.shift();
+          let k = -1, low = 1e9;
+          slots.forEach((b, i) => {
+            const key = [a, b].sort().join();
+            const c = b === a ? 1e6 : (met[key] || 0) * 10 + (ms.some(m => [m.a, m.b].sort().join() === key) ? 1e4 : 0) - (two.includes(b) ? 1 : 0);
+            if (c < low) { low = c; k = i; }
+          });
+          const b = slots.splice(k, 1)[0], key = [a, b].sort().join();
+          cost += Math.max(0, low); met[key] = (met[key] || 0) + 1; ms.push({ a, b });
+        }
+        out.push(ms);
+      }
+      if (!best || cost < best.cost) best = { cost, out };
+      if (!cost) break;
+    }
+    return best.out;
+  },
+
+  // Top two get byes, 3v6 and 4v5, then semis, then the final, with place games alongside.
+  // tot: totals for each finished playoff round. A tie goes to the better seed.
+  playoffs(seeds, tot) {
+    const n = seeds.length, s = i => seeds[i - 1];
+    const res = (m, t) => {
+      if (!m || !t) return null;
+      const x = t[m.a] || 0, y = t[m.b] || 0;
+      const aw = x === y ? seeds.indexOf(m.a) < seeds.indexOf(m.b) : x > y;
+      return aw ? { w: m.a, l: m.b } : { w: m.b, l: m.a };
+    };
+    const g = (a, b, label) => ({ a, b, label });
+    const rest = Math.max(0, n - 6);
+    const r1 = [];
+    const q36 = n >= 6 ? g(s(3), s(6), 'Playoff') : null, q45 = n >= 5 ? g(s(4), s(5), 'Playoff') : null;
+    if (q36) r1.push(q36); if (q45) r1.push(q45);
+    const c1 = rest === 2 ? g(s(7), s(8), '7th place game') : rest >= 4 ? g(s(7), s(10), 'Consolation') : null;
+    const c2 = rest >= 3 ? g(s(8), s(9), 'Consolation') : null;
+    if (c1) r1.push(c1); if (c2) r1.push(c2);
+    const out = [r1, null, null];
+    if (n < 4) return { rounds: [[], [], n >= 2 ? [g(s(1), s(2), 'Championship')] : []], order: null };
+    const a36 = q36 ? res(q36, tot[0]) : { w: s(3) }, a45 = q45 ? res(q45, tot[0]) : { w: s(4) };
+    if (!a36 || !a45) return { rounds: out, order: null };
+    const s1 = g(s(1), a45.w, 'Semifinal'), s2 = g(s(2), a36.w, 'Semifinal'), r2 = [s1, s2];
+    let five, seven, nine, k1, k2;
+    if (n >= 6) r2.push(five = g(a36.l, a45.l, '5th place game'));
+    if (rest === 3) { k2 = res(c2, tot[0]); r2.push(seven = g(s(7), k2.w, '7th place game')); }
+    if (rest >= 4) {
+      k1 = res(c1, tot[0]); k2 = res(c2, tot[0]);
+      r2.push(seven = g(k1.w, k2.w, '7th place game'), nine = g(k1.l, k2.l, '9th place game'));
+    }
+    out[1] = r2;
+    const w1 = res(s1, tot[1]), w2 = res(s2, tot[1]);
+    if (!w1 || !w2) return { rounds: out, order: null };
+    const fin = g(w1.w, w2.w, 'Championship'), third = g(w1.l, w2.l, '3rd place game');
+    out[2] = [fin, third];
+    const pair = (m, t) => { const r = m && res(m, t); return r ? [r.w, r.l] : []; };
+    if (!tot[2]) return { rounds: out, order: null };
+    const order = [...pair(fin, tot[2]), ...pair(third, tot[2]), ...pair(five, tot[1]),
+      ...pair(rest === 2 ? c1 : seven, rest === 2 ? tot[0] : tot[1]), ...pair(nine, tot[1])];
+    seeds.forEach(t => order.includes(t) || order.push(t));
+    return { rounds: out, order };
+  },
+
+  onClock(draft) {
+    const n = draft.order.length, k = draft.picks.length, r = Math.floor(k / n);
+    if (r >= draft.rounds) return null;
+    const i = k % n;
+    return { team: draft.order[draft.snake && r % 2 ? n - 1 - i : i], round: r + 1, pick: k + 1 };
+  },
+
+  // Who gets a claimed rider: highest on the order that asked and can still fit him.
+  award(claim, rosters) {
+    for (const t of claim.order) {
+      const want = claim.wants[t], me = rosters.teams[t];
+      if (!want || !me) continue;
+      const drop = want.drop && me.r.includes(want.drop) ? want.drop : null;
+      if (me.r.length - (drop && me.r.length >= L.SIZE ? 1 : 0) < L.SIZE) return { team: t, drop: me.r.length >= L.SIZE ? drop : null };
+    }
+    return null;
+  },
+  ownerOf(rosters, rider) {
+    for (const t in rosters.teams) { const x = rosters.teams[t]; if (x.r.includes(rider) || x.ir === rider) return t; }
+    return null;
+  },
+
+  norm: s => String(s).normalize('NFD').replace(/[^a-zA-Z]/g, '').toLowerCase(),
+  // Reads a pasted finishing order, one rider per line. Uses the number at the start of a line, else line order.
+  readResults(text, names) {
+    const out = {}; let line = 0;
+    for (const raw of String(text).split(/\n/)) {
+      if (!raw.trim()) continue;
+      line++;
+      const m = raw.match(/^\s*(\d{1,2})\b/), key = L.norm(raw);
+      const hit = names.filter(n => key.includes(L.norm(n))).sort((a, b) => b.length - a.length)[0] ||
+        names.find(n => { const p = n.split(' '), last = L.norm(p.slice(1).join('')); return last.length > 3 && new RegExp('(^|[^a-z])' + p[0][0].toLowerCase() + '[. ]+' + last).test(raw.toLowerCase()); });
+      if (hit) out[hit] = m ? +m[1] : line;
+    }
+    return out;
+  }
+};
+if (typeof module !== 'undefined') module.exports = L;
+</script>
+<script>
+// SMX Fantasy page. Shared data lives in db; rules live in logic.js.
+{
+const $ = s => document.querySelector(s), clone = o => JSON.parse(JSON.stringify(o));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tab0 = ['home', 'team', 'riders', 'league', 'history'];
+const TABS = { home: 'Home', team: 'My team', riders: 'Riders', league: 'League', history: 'History' };
+
+// S: what the database holds. U: what this person is doing on screen.
+const S = { league: {}, seasons: {}, managers: {}, pool: {}, scores: {}, rosters: null, draft: null, lineups: {}, claims: {}, trades: {}, log: [] };
+let U = { tab: 'home', rt: 'riders', q: '', filter: 'free', hist: '', hr: '', h1: '', h2: '', tw: '', give: [], get: [], note: '', dq: '', admin: 'scores', fin: {}, finFor: '', paste: '', moto: 0, order: null, nm: '', post: '', as: '' };
+let db = null, uid = null, owner = false, readOnly = false, ready = false, stale = false, dead = '';
+let me = null, busy = false, subs = [], subFor = '';
+const tabId = Math.random().toString(36).slice(2);
+try { U.as = localStorage.getItem('smx-team') || ''; } catch {}
+
+/* ---------- reading the league ---------- */
+const sid = () => S.league.main?.current;
+const season = () => S.seasons[sid()];
+const name = t => S.managers[t]?.name || (t ? t[0].toUpperCase() + t.slice(1) : 'Open');
+const slug = s => L.norm(s).slice(0, 40) || 'x';
+const lockAt = r => r?.lock ? Date.parse(r.lock) : Infinity;
+const scoreDoc = (i, k = sid()) => S.scores[k + '~' + i];
+const isFinal = i => !!scoreDoc(i)?.final;
+const curRound = () => { const n = season()?.rounds.findIndex((_, i) => !isFinal(i)); return n ?? -1; };
+const editRound = () => season()?.rounds.findIndex((r, i) => !isFinal(i) && Date.now() < lockAt(r)) ?? -1;
+const phase = () => !season() ? 'none' : season().archive ? 'over' : S.rosters ? (curRound() < 0 ? 'over' : 'season') : S.draft ? 'draft' : 'setup';
+const mine = t => S.rosters?.teams[t] || { r: [], ir: null };
+const poolNames = () => Object.values(S.pool.main?.names || {}).filter(Boolean).sort();
+
+// The lineup that counts for a team in a round. Unset lineups carry over, but nobody is doubled.
+function eff(t, i) {
+  if (i < 0) return { star: null, act: [], set: false };
+  const sc = scoreDoc(i);
+  if (sc?.final) return { ...(sc.lineups?.[t] || { star: null, act: [] }), set: true };
+  const d = S.lineups[`${sid()}~${i}~${t}`], on = mine(t).r;
+  if (d && Date.now() >= lockAt(season().rounds[i])) return { star: d.star, act: d.act, set: true };
+  if (d) return { star: on.includes(d.star) ? d.star : null, act: d.act.filter(n => on.includes(n)), set: true };
+  const p = eff(t, i - 1);
+  return { star: null, act: [p.star, ...p.act].filter(n => n && on.includes(n)).slice(0, L.ACTIVE), set: false };
+}
+function totals(k, i) {
+  const s = S.seasons[k];
+  if (s.archive) return s.rounds[i].tot;
+  const d = scoreDoc(i, k);
+  return d?.final ? d.totals : null;
+}
+const allTotals = k => S.seasons[k].rounds.map((_, i) => totals(k, i));
+const table = (k = sid()) => { const s = S.seasons[k]; return L.standings(s.teams, s.rounds, allTotals(k)); };
+function live(t, i) { const d = scoreDoc(i); return d ? d.final ? d.totals[t] || 0 : L.lineupTotal(eff(t, i), d.pts || {}) : null; }
+// Season rounds with playoff matchups filled in from the standings.
+function bracket(k = sid()) {
+  const s = S.seasons[k], tot = allTotals(k);
+  if (s.archive) return { ms: s.rounds.map(r => r.m), order: s.final };
+  const po = s.rounds.map((r, i) => r.po ? i : -1).filter(i => i >= 0), reg = s.rounds.every((r, i) => r.po || tot[i]);
+  if (!po.length) return { ms: s.rounds.map(r => r.m), order: reg ? table(k).map(r => r.t) : null };
+  const b = reg ? L.playoffs(table(k).map(r => r.t), po.map(i => tot[i])) : { rounds: [], order: null };
+  return { ms: s.rounds.map((r, i) => r.po ? b.rounds[po.indexOf(i)] || [] : r.m), order: b.order };
+}
+function order() {
+  const s = season(), played = s.rounds.some((_, i) => isFinal(i));
+  // Before any race, the last team in the draft order goes first.
+  const tb = played ? table() : (S.draft?.order || s.teams).map(t => ({ t }));
+  return L.waiverOrder(tb, S.rosters?.last, Date.now());
+}
+const openClaims = () => Object.entries(S.claims).filter(([, c]) => c.status === 'open').map(([id, c]) => ({ id, ...c })).sort((a, b) => a.closes < b.closes ? -1 : 1);
+const openTrades = () => Object.entries(S.trades).filter(([, c]) => c.status === 'open').map(([id, c]) => ({ id, ...c }));
+function riderPts(k = sid()) {
+  const out = {};
+  S.seasons[k]?.rounds.forEach((_, i) => { const d = scoreDoc(i, k); if (d?.final) for (const n in d.pts) out[n] = (out[n] || 0) + d.pts[n]; });
+  return out;
+}
+
+/* ---------- small pieces ---------- */
+const when = d => d && isFinite(d) ? new Date(d).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Time not set';
+function left(ts) {
+  const m = Math.round((ts - Date.now()) / 6e4);
+  if (!isFinite(m)) return 'no lock time set';
+  if (m <= 0) return 'now';
+  const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m`;
+}
+const cd = ts => `<span data-cd="${ts}">${left(ts)}</span>`;
+const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const btn = (act, label, data = {}, cls = '', off = false) => `<button class="btn ${cls}" data-act="${act}" ${Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')} ${off || busy ? 'disabled' : ''}>${label}</button>`;
+const opts = (list, sel, blank) => (blank ? `<option value="">${blank}</option>` : '') + list.map(([v, l]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(l)}</option>`).join('');
+const plate = (n, cls = '') => `<span class="plate ${cls}">${n ?? '–'}</span>`;
+// Numbers: the defending champion of the same series runs #1, the points leader runs the red plate.
+let memo = {};
+const once = (k, fn) => k in memo ? memo[k] : memo[k] = fn();
+const champ = k => once('c' + k, () => {
+  const z = S.seasons[k]; if (!z) return null;
+  const past = Object.keys(S.seasons).filter(q => q !== k && S.seasons[q].disc === z.disc && (S.seasons[q].sort || 0) < (z.sort || 0)).sort((a, b) => S.seasons[b].sort - S.seasons[a].sort);
+  for (const q of past) { const o = bracket(q).order; if (o) return o[0]; }
+  return null;
+});
+const leader = k => once('l' + k, () => { const t = S.seasons[k] && table(k)[0]; return t?.g ? t.t : null; });
+const numOf = (t, k = sid()) => champ(k) === t && S.seasons[k].teams.includes(t) ? 1 : S.managers[t]?.num || null;
+const tp = (t, k = sid()) => { const n = numOf(t, k); return plate(n ?? esc(name(t)[0]), (leader(k) === t ? 'red' : '') + (n > 99 ? ' n3' : '')); };
+const rk = n => `<span class="num rk">${n}</span>`;
+const rec = r => `${r.w}-${r.l}${r.d ? '-' + r.d : ''}`;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 4500); }
+function ask(title, body, yes = 'Yes', extra = '') {
+  return new Promise(done => {
+    const d = $('#dlg');
+    d.innerHTML = `<form method="dialog" class="form"><h2>${esc(title)}</h2>${body ? `<p>${body}</p>` : ''}${extra}<div class="row"><button class="btn go" value="y">${esc(yes)}</button><button class="btn" value="">Cancel</button></div></form>`;
+    d.returnValue = '';
+    d.onclose = () => done(d.returnValue === 'y' ? Object.fromEntries([...d.querySelectorAll('[name]')].map(e => [e.name, e.value])) : null);
+    d.showModal();
+  });
+}
+function matches(ms, score, i) {
+  return ms.map(m => {
+    const x = score(m.a), y = score(m.b), fin = i === undefined || isFinal(i);
+    const c = (p, q) => fin && x != null && p < q ? 'lose' : '';
+    return `<div class="match">${m.label ? `<small>${esc(m.label)}</small>` : ''}<span class="tm ${c(x, y)}">${tp(m.a)}${esc(name(m.a))}</span><span class="num ${c(x, y)}">${x ?? '–'}</span><span class="num ${c(y, x)}">${y ?? '–'}</span><span class="tm ${c(y, x)}">${tp(m.b)}${esc(name(m.b))}</span></div>`;
+  }).join('');
+}
+
+/* ---------- views ---------- */
+function vHome() {
+  const p = phase(), s = season();
+  let h = '';
+  if (!me && p !== 'none') h += `<section><h2>Which team is yours?</h2><p class="mut">Pick it once and the app remembers you.</p><div class="row" style="margin-top:12px">${btn('who', 'Pick my team', {}, 'go')}</div></section>`;
+  if (me && p !== 'none' && !S.managers[me].num) h += `<section><div class="row"><div style="flex:1 1 200px"><h2>Pick your number</h2><p class="mut">${numOf(me) === 1 ? 'You run #1 this season as defending champion. Pick your own number too.' : 'First come, first served.'}</p></div>${btn('number', 'Pick a number', {}, 'go')}</div></section>`;
+  if (p === 'none') return `<section><h2>No season yet</h2><p class="mut">The commissioner can start one from “Run the league”.</p>${owner ? btn('admin', 'Run the league', { v: 'season' }, 'go') : ''}</section>`;
+  if (p === 'setup') h = `<section class="stage"><h2>${esc(s.name)} starts with the draft</h2><p>${esc(s.rounds[0].name)} locks ${when(lockAt(s.rounds[0]))}, ${cd(lockAt(s.rounds[0]))} away.</p>
+    <div class="row" style="margin:16px 0 0">${s.teams.map(t => `<span class="row" style="gap:6px">${tp(t)}<b>${esc(name(t))}</b></span>`).join('')}</div>
+    <div class="row" style="margin-top:18px">${owner ? btn('admin', 'Set up the draft', { v: 'season' }, 'go') : '<p>The commissioner opens the draft room when everyone is ready.</p>'}</div></section>` + h;
+  if (p === 'draft') h = vDraft() + h;
+  if (p === 'season') h = vRace() + h;
+  if (p === 'over') {
+    const b = bracket();
+    h = `<section class="stage"><h2>${esc(name(b.order?.[0]))} wins ${esc(s.name)}</h2><div class="row" style="margin-top:14px">${(b.order || []).slice(0, 3).map((t, i) => `<span class="row" style="gap:8px">${rk(i + 1)}${tp(t)}<b>${esc(name(t))}</b></span>`).join('')}</div>${owner ? `<div class="row" style="margin-top:18px">${btn('admin', 'Start the next season', { v: 'season' }, 'go')}</div>` : ''}</section>` + h;
+  }
+  if (p === 'season') {
+    const i = curRound(), ms = bracket().ms[i], todo = [];
+    if (me) {
+      const e = editRound(), lu = eff(me, e);
+      if (e >= 0 && s.teams.includes(me) && (!lu.set || !lu.star || lu.act.length + 1 < L.ACTIVE)) todo.push(`<li><div class="g"><b>Your ${esc(s.rounds[e].name)} lineup isn’t finished</b><div class="mut">${lu.star ? 'You have an open spot.' : 'No all-star picked, so nobody scores double.'}</div></div>${btn('go', 'Set lineup', { v: 'team' }, 'sm go')}</li>`);
+      for (const t of openTrades()) if (t.to === me) todo.push(`<li><div class="g"><b>${esc(name(t.from))} sent you a trade</b><div class="mut">${esc(t.give.join(', '))} for ${esc(t.get.join(', '))}</div></div>${btn('go', 'Review', { v: 'riders', r: 'trades' }, 'sm go')}</li>`);
+      for (const c of openClaims()) if (canCounter(c)) todo.push(`<li><div class="g"><b>${esc(name(c.by))} is picking up ${esc(c.rider)}</b><div class="mut">You’re ahead on waivers. ${cd(Date.parse(c.closes))} left to say you want him.</div></div>${btn('go', 'See claim', { v: 'riders', r: 'claims' }, 'sm go')}</li>`);
+    }
+    if (todo.length) h += `<section><h2>Needs you</h2><ul class="list">${todo.join('')}</ul></section>`;
+    const others = ms.filter(m => m.a !== me && m.b !== me);
+    if (others.length) h += `<section><h2>${me ? 'Around the league' : 'This week'}</h2>${matches(others, t => live(t, i), i)}</section>`;
+  }
+  h += `<section><p class="note">This copy is saved on this device only. Other people won’t see your changes.</p></section><section><h2>League feed</h2><form class="row" data-form="post" style="margin:12px 0;flex-wrap:nowrap"><input id="f-post" data-m="post" maxlength="280" aria-label="Message to the league" placeholder="Say something to the league" value="${esc(U.post)}"><button class="btn go">Post</button></form>
+    <ul class="list">${S.log.map(l => `<li><div class="g">${l.type === 'post' ? `<b>${esc(name(l.team))}:</b> ` : ''}${esc(l.text)}<div class="mut">${when(Date.parse(l.at))}</div></div></li>`).join('') || '<li class="mut">Picks, trades, claims and messages show up here.</li>'}</ul></section>`;
+  return h;
+}
+function vRace() {
+  const s = season(), i = curRound(), r = s.rounds[i], ts = lockAt(r), ms = bracket().ms[i].filter(m => m.a === me || m.b === me);
+  const lockd = Date.now() >= ts, sc = scoreDoc(i);
+  return `<section class="stage"><div class="head" style="margin:0"><div class="g" style="flex:1"><h2>${esc(r.name)}</h2><p>${r.po ? esc(r.po) + '. ' : `Round ${i + 1}. `}${lockd ? sc ? 'Unofficial scores so far.' : 'Lineups are locked.' : `Lineups lock ${when(ts)}, ${cd(ts)} away.`}</p></div></div>
+    ${ms.map(m => { const o = m.a === me ? m.b : m.a, x = live(me, i), y = live(o, i); return `${m.label ? `<p style="text-align:center;margin-top:10px"><b>${esc(m.label)}</b></p>` : ''}<div class="duel"><div>${tp(me)}<b>${esc(name(me))}</b>${x == null ? '' : `<span class="num sc">${x}</span>`}</div><i>vs</i><div>${tp(o)}<b>${esc(name(o))}</b>${y == null ? '' : `<span class="num sc">${y}</span>`}</div></div>`; }).join('') || (me ? `<p style="margin-top:12px">You don’t have a matchup this round.</p>` : '')}
+    <div class="row">${me && !lockd ? btn('go', 'Set my lineup', { v: 'team' }, 'go') : ''}${owner && lockd ? btn('admin', 'Enter results', { v: 'scores' }, 'go') : ''}</div></section>`;
+}
+function vDraft() {
+  const d = S.draft, c = L.onClock(d), n = d.order.length, can = c && (c.team === me || owner), left = {};
+  d.order.forEach(t => left[t] = d.picks.filter(p => p.team === t));
+  return `<section class="stage"><h2>${c ? c.team === me ? 'You’re on the clock' : `${esc(name(c.team))} is on the clock` : 'Draft complete'}</h2><p>${c ? `Round ${c.round} of ${d.rounds}, pick ${c.pick} of ${n * d.rounds}` : 'Building rosters.'}</p>
+    ${can ? `<label style="margin-top:14px">${c.team === me ? 'Find a rider' : `Pick for ${esc(name(c.team))}`}<input id="f-dq" data-m="dq" data-live="dlist" autocomplete="off" value="${esc(U.dq)}" placeholder="Type a name"></label>` : ''}
+    ${owner && d.picks.length ? `<div class="row" style="margin-top:12px">${btn('undoPick', 'Undo last pick', {}, 'sm')}</div>` : ''}</section>
+    ${can ? `<section><div id="dlist">${draftList()}</div></section>` : ''}
+    <section><h2>Draft board</h2><div class="cols" style="margin-top:12px">${d.order.map(t => `<div><h3 class="tm">${tp(t)}${esc(name(t))}</h3><ol style="margin:6px 0;padding-left:22px">${Array.from({ length: d.rounds }, (_, i) => `<li>${esc(left[t][i]?.rider || '') || '<span class="mut">open</span>'}</li>`).join('')}</ol></div>`).join('')}</div></section>`;
+}
+function draftList() {
+  const q = L.norm(U.dq), used = new Set(S.draft.picks.map(p => p.rider)), list = poolNames().filter(n => !used.has(n) && L.norm(n).includes(q));
+  return `<ul class="list">${list.map(n => `<li><b class="g">${esc(n)}</b>${btn('pick', 'Draft', { n }, 'sm go')}</li>`).join('')}</ul>${addRow(U.dq)}`;
+}
+const addRow = q => q.trim().length > 3 && !poolNames().some(n => L.norm(n) === L.norm(q)) ? `<div class="row" style="padding-top:10px">${btn('addRider', `Add “${esc(q.trim())}” to the rider list`, { n: q.trim() }, 'sm')}</div>` : '';
+
+function vNumber() {
+  const n = S.managers[me].num, c = numOf(me) === 1, led = leader(sid()) === me;
+  return `<section><div class="row" style="flex-wrap:nowrap;gap:16px"><span class="bigp">${tp(me)}</span><div style="flex:1"><h2>${c ? 'You’re running #1' : n ? `You’re #${n}` : 'Pick your number'}</h2><p class="mut">${c ? `You’re the defending ${season().disc === 'sx' ? 'Supercross' : 'Motocross'} champion. ${n ? `Your own number is ${n}.` : 'Pick your own number for when you’re not.'}` : n ? '' : 'Any number from 2 to 999 that nobody else has.'}${led ? ' You lead the championship, so you have the red plate.' : ''}</p><div style="margin-top:10px">${btn('number', n ? 'Change number' : 'Pick a number', {}, n ? 'sm' : 'sm go')}</div></div></div></section>`;
+}
+function vTeam() {
+  if (!me) return `<section><h2>Pick your team first</h2><div class="row" style="margin-top:12px">${btn('who', 'Pick my team', {}, 'go')}</div></section>`;
+  if (!S.rosters) return (season() ? vNumber() : '') + `<section><h2>${esc(name(me))}</h2><p class="mut">Your roster fills in once the draft is done.</p></section>`;
+  if (!season().teams.includes(me)) return vNumber() + `<section><h2>${esc(name(me))} isn’t in ${esc(season().name)}</h2><p class="mut">You can still follow the league and look through past seasons.</p></section>`;
+  const s = season(), t = mine(me), e = editRound(), cur = curRound(), pts = riderPts(), lu = eff(me, e), prev = e > 0 ? eff(me, e - 1).star : null;
+  let h = '';
+  if (cur >= 0 && Date.now() >= lockAt(s.rounds[cur])) {
+    const k = eff(me, cur), d = scoreDoc(cur)?.pts || {};
+    h += `<section><h2>${esc(s.rounds[cur].name)} is locked</h2><ul class="list">${[k.star, ...k.act].filter(Boolean).map(n => `<li><b class="g">${esc(n)}${n === k.star ? ' <span class="mut">all-star</span>' : ''}</b><span class="num" style="font-size:22px">${scoreDoc(cur) ? (d[n] || 0) * (n === k.star ? 2 : 1) : '–'}</span></li>`).join('') || '<li class="mut">Nobody was active.</li>'}</ul></section>`;
+  }
+  const count = (lu.star ? 1 : 0) + lu.act.length;
+  h += `<section><div class="head"><div style="flex:1"><h2>${e >= 0 ? `${esc(s.rounds[e].name)} lineup` : 'Roster'}</h2><p class="mut">${e >= 0 ? `Locks ${when(lockAt(s.rounds[e]))}. ${count} of ${L.ACTIVE} spots filled${lu.star ? '' : ', no all-star yet'}.` : 'No open rounds left to set.'}</p></div></div>
+    ${prev ? `<p class="mut">${esc(prev)} was your all-star last round, so he can’t be again this week.</p>` : ''}${!lu.set && count ? '<p class="mut">Carried over from last round. Pick an all-star to score double.</p>' : ''}
+    <ul class="list" style="margin-top:8px">${t.r.map(n => {
+      const st = lu.star === n ? 's' : lu.act.includes(n) ? 'a' : 'b';
+      return `<li style="flex-wrap:wrap"><div class="g" style="flex:1 1 150px"><b>${esc(n)}</b><div class="mut">${pts[n] || 0} pts this season</div></div>${e >= 0 ? `<div class="seg" role="group" aria-label="${esc(n)}">${[['s', 'All-star', 'star'], ['a', 'Active', ''], ['b', 'Bench', '']].map(([v, l, c]) => `<button class="${c}" data-act="slot" data-n="${esc(n)}" data-v="${v}" aria-pressed="${st === v}" ${busy || v === 's' && n === prev || v !== 'b' && st === 'b' && count >= L.ACTIVE ? 'disabled' : ''}>${l}</button>`).join('')}</div>` : ''}${btn('riderMenu', 'More', { n }, 'sm')}</li>`;
+    }).join('') || '<li class="mut">No riders on your roster.</li>'}</ul></section>
+    <section><h2>Injured reserve</h2>${t.ir ? `<ul class="list"><li><div class="g"><b>${esc(t.ir)}</b><div class="mut">${pts[t.ir] || 0} pts this season</div></div>${btn('irBack', 'Activate', {}, 'sm go')}${btn('release', 'Release', { n: t.ir }, 'sm warn')}</li></ul>` : '<p class="mut">Empty. Use “More” on a rider who will miss at least the next race.</p>'}</section>
+    ${t.r.length > L.SIZE ? `<section><p class="note">You have ${t.r.length} riders after a trade. That’s fine, but you need to be under ${L.SIZE} before you can pick anyone up.</p></section>` : ''}${vNumber()}`;
+  return h;
+}
+
+const canCounter = c => me && c.order.includes(me) && c.order.indexOf(me) < c.order.indexOf(c.by) && !c.wants[me] && Date.parse(c.closes) > Date.now();
+function vRiders() {
+  const oc = openClaims().length, ot = openTrades().length;
+  const top = `<div class="tabs">${[['riders', 'All riders'], ['claims', `Claims${oc ? ` (${oc})` : ''}`], ['trades', `Trades${ot ? ` (${ot})` : ''}`]].map(([v, l]) => `<button class="btn sm" data-act="rt" data-v="${v}" aria-pressed="${U.rt === v}">${l}</button>`).join('')}</div>`;
+  if (U.rt === 'claims') return top + vClaims();
+  if (U.rt === 'trades') return top + vTrades();
+  return top + `<section><div class="cols" style="margin-bottom:8px"><label>Find a rider<input id="f-q" data-m="q" data-live="rlist" autocomplete="off" value="${esc(U.q)}" placeholder="Type a name"></label>
+    <label>Show<select id="f-filter" data-m="filter" data-r>${opts([['free', 'Free agents'], ['all', 'Everyone'], ['taken', 'On a team']], U.filter)}</select></label></div><div id="rlist">${riderList()}</div></section>`;
+}
+function riderList() {
+  const q = L.norm(U.q), pts = riderPts(), own = n => S.rosters && L.ownerOf(S.rosters, n), cl = Object.fromEntries(openClaims().map(c => [c.rider, c]));
+  const list = poolNames().filter(n => L.norm(n).includes(q)).map(n => ({ n, o: own(n), p: pts[n] || 0 })).filter(r => U.filter === 'all' || !!r.o === (U.filter === 'taken')).sort((a, b) => b.p - a.p || (a.n < b.n ? -1 : 1));
+  return `<ul class="list">${list.map(r => `<li><div class="g"><b>${esc(r.n)}</b><div class="mut">${r.p} pts${r.o ? `, ${esc(name(r.o))}` : cl[r.n] ? `, claimed by ${esc(name(cl[r.n].by))}` : S.rosters ? ', free agent' : ''}</div></div>${S.rosters && me && !r.o && phase() === 'season' ? cl[r.n] ? btn('rt', 'See claim', { v: 'claims' }, 'sm') : btn('claim', 'Pick up', { n: r.n }, 'sm go') : ''}</li>`).join('') || '<li class="mut">Nobody matches.</li>'}</ul>${addRow(U.q)}`;
+}
+function vClaims() {
+  if (!S.rosters) return '<section><h2>Claims open after the draft</h2></section>';
+  const o = order(), last = S.rosters.last || {}, cs = openClaims();
+  return `<section><h2>Open claims</h2><ul class="list">${cs.map(c => `<li style="flex-wrap:wrap"><div class="g" style="flex:1 1 200px"><b>${esc(c.rider)}</b><div class="mut">${esc(name(c.by))} asked first. Wanted by ${esc(Object.keys(c.wants).filter(t => c.wants[t]).map(name).join(', '))}.</div><div>Decided in ${cd(Date.parse(c.closes))}</div></div>${canCounter(c) ? btn('want', 'I want him too', { id: c.id }, 'sm go') : c.wants[me] ? btn('unwant', 'Withdraw', { id: c.id }, 'sm') : ''}</li>`).join('') || '<li class="mut">Nothing on waivers. Pick a rider up from “All riders” to start a claim.</li>'}</ul></section>
+    <section><h2>Waiver order</h2><p class="mut">Worst team first. A pickup in the last three weeks moves you to the back.</p><ul class="list" style="margin-top:8px">${o.map((t, i) => `<li>${rk(i + 1)}${tp(t)}<b class="g">${esc(name(t))}${t === me ? ' (you)' : ''}</b>${last[t] && Date.now() - Date.parse(last[t]) < 21 * L.DAY ? `<span class="mut">picked up ${new Date(last[t]).toLocaleDateString([], { month: 'short', day: 'numeric' })}</span>` : ''}</li>`).join('')}</ul></section>`;
+}
+function vTrades() {
+  if (!S.rosters) return '<section><h2>Trades open after the draft</h2></section>';
+  const ts = openTrades(), s = season(), box = (k, t) => mine(t).r.map(n => `<label class="pick"><input type="checkbox" data-arr="${k}" value="${esc(n)}" id="c-${k}-${slug(n)}" ${U[k].includes(n) ? 'checked' : ''}>${esc(n)}</label>`).join('') || '<p class="mut">No riders.</p>';
+  let h = `<section><h2>Trade offers</h2><ul class="list">${ts.map(t => { const ok = tradeOk(t); return `<li style="flex-wrap:wrap"><div class="g" style="flex:1 1 220px"><b>${esc(name(t.from))}</b> gives ${esc(t.give.join(', '))}<br><b>${esc(name(t.to))}</b> gives ${esc(t.get.join(', '))}${t.note ? `<div class="mut">“${esc(t.note)}”</div>` : ''}${ok ? '' : '<div class="err">A rider in this deal has moved, so it can’t go through.</div>'}</div>${t.to === me ? btn('tradeYes', 'Accept', { id: t.id }, 'sm go', !ok) + btn('tradeNo', 'Decline', { id: t.id }, 'sm') : t.from === me ? btn('tradeNo', 'Withdraw', { id: t.id }, 'sm') : ''}</li>`; }).join('') || '<li class="mut">No offers on the table.</li>'}</ul></section>`;
+  if (me && s.teams.includes(me)) h += `<section><h2>Offer a trade</h2><div class="form" style="margin-top:10px"><label>Trade with<select id="f-tw" data-m="tw" data-r data-clear="get">${opts(s.teams.filter(t => t !== me).map(t => [t, name(t)]), U.tw, 'Choose a team')}</select></label>
+    ${U.tw ? `<div class="cols"><div><h3>You give</h3>${box('give', me)}</div><div><h3>You get from ${esc(name(U.tw))}</h3>${box('get', U.tw)}</div></div><label>Note (optional)<input id="f-note" data-m="note" maxlength="200" value="${esc(U.note)}"></label><div>${btn('tradeSend', 'Send offer', {}, 'go')}</div>` : ''}</div></section>`;
+  return h;
+}
+const tradeOk = t => S.rosters && t.give.every(n => mine(t.from).r.includes(n)) && t.get.every(n => mine(t.to).r.includes(n));
+
+function vStandings(k) {
+  const tb = table(k), st = tb.map(r => ({ ...r, s: r.form.length ? r.form.at(-1).toUpperCase() + (r.form.length - Math.max(-1, ...r.form.map((f, i) => f !== r.form.at(-1) ? i : -1)) - 1) : '–' }));
+  return `<table><thead><tr><th class="l">Rank</th><th class="l">Team</th><th>W-L</th><th>Streak</th><th>Points</th><th>Avg</th></tr></thead><tbody>${st.map((r, i) => `<tr class="${r.t === me ? 'me' : ''}"><td class="l"><b>${i + 1}</b></td><td class="l"><span class="tm">${S.seasons[k].archive ? '' : tp(r.t, k)}<b>${esc(name(r.t))}</b></span></td><td>${rec(r)}</td><td>${r.s === '–' ? r.s : r.s.replace('D', 'T')}</td><td>${r.pf}</td><td>${r.g ? Math.round(r.pf / r.g) : '–'}</td></tr>`).join('')}</tbody></table>`;
+}
+function vRounds(k, open) {
+  const s = S.seasons[k], b = bracket(k);
+  return s.rounds.map((r, i) => { const t = totals(k, i) || (k === sid() && scoreDoc(i) ? Object.fromEntries(s.teams.map(x => [x, live(x, i)])) : null), ms = b.ms[i] || [];
+    return `<details ${i === open ? 'open' : ''}><summary>${esc(r.name)} <span class="mut">${r.po ? esc(r.po) : ''}${s.archive ? '' : ` ${isFinalOf(k, i) ? 'final' : when(lockAt(r))}`}</span></summary><div style="padding-bottom:14px">${ms.length ? ms.map(m => { const x = t?.[m.a], y = t?.[m.b]; const q = (p, z) => t && p < z ? 'lose' : ''; return `<div class="match">${m.label && m.label !== 'Playoff' ? `<small>${esc(m.label)}</small>` : ''}<span class="${q(x, y)}">${esc(name(m.a))}</span><span class="num ${q(x, y)}">${x ?? '–'}</span><span class="num ${q(y, x)}">${y ?? '–'}</span><span class="${q(y, x)}">${esc(name(m.b))}</span></div>`; }).join('') : `<p class="mut">${r.po ? 'Set once the round before it is final.' : 'Matchups are drawn when the draft opens.'}</p>`}${lineupsOf(k, i)}</div></details>`; }).join('');
+}
+const isFinalOf = (k, i) => S.seasons[k].archive || !!scoreDoc(i, k)?.final;
+function lineupsOf(k, i) {
+  const s = S.seasons[k], r = s.rounds[i], d = scoreDoc(i, k);
+  let lu = r.lu;
+  if (!lu && d?.final) lu = Object.fromEntries(Object.entries(d.lineups).map(([t, l]) => [t, [l.star, ...l.act].filter(Boolean).map(n => ({ n, p: (d.pts[n] || 0) * (n === l.star ? 2 : 1), s: n === l.star }))]));
+  if (!lu) return '';
+  return `<div class="cols" style="margin-top:14px">${Object.entries(lu).filter(([, q]) => q.length).map(([t, q]) => `<div><h3>${esc(name(t))}</h3>${q.map(x => `<div class="row" style="justify-content:space-between"><span>${esc(x.n)}${x.s ? ' <span class="mut">all-star</span>' : ''}</span><b>${x.p ?? '–'}</b></div>`).join('')}</div>`).join('')}</div>`;
+}
+function vLeague() {
+  const s = season();
+  if (!s) return '<section><h2>No season yet</h2></section>';
+  return `<section><h2>${esc(s.name)} standings</h2><p class="mut" style="margin-bottom:8px">Record first, then total points. The leader runs the red plate.</p>${vStandings(sid())}</section>
+    ${S.rosters ? `<section><h2>Rosters</h2><div class="cols" style="margin-top:12px">${s.teams.map(t => `<div><h3 class="tm">${tp(t)}${esc(name(t))}</h3>${mine(t).r.map(n => `<div>${esc(n)}</div>`).join('')}${mine(t).ir ? `<div class="mut">${esc(mine(t).ir)} (IR)</div>` : ''}</div>`).join('')}</div></section>` : ''}
+    <section><h2 style="margin-bottom:10px">Schedule</h2>${vRounds(sid(), curRound())}</section>
+    <section><h2 style="margin-bottom:8px">Rules</h2>${RULES}</section>`;
+}
+const RULES = `<ol class="rules">${['Each team has 5 riders, plus one injured reserve spot.', '3 riders are active each week and score points. One of them is your all-star and scores double.',
+  'Points match the race: 25 for a win, then 22, 20, 18, 17 and down by one to 1 point for 21st. In motocross both motos count.', 'The same rider can’t be your all-star two weeks in a row.',
+  'Injured reserve is for a rider missing at least the next race. He can stay there after he returns, but to bring him back you must release someone if your roster is full.',
+  'Sign, release and trade whenever you want. If a trade brings back more riders than you send, you keep them all.', 'Over 5 riders? Get under 5 before you pick anyone else up.',
+  'Lineups lock at the start of the first 250 heat, or 250 moto 1 outdoors.', 'When someone picks up a rider, every team higher on the waiver order has 24 hours, or until the next race starts, to say they want him. The highest team that wants him gets him.',
+  'Waiver order runs worst team to best. Anyone who picked a rider up in the last 3 weeks goes to the back.', 'Everyone picks a number from 2 to 999. The defending champion of that series, Supercross or Motocross, runs #1. The championship leader runs the red plate.', 'Playoffs: the top two get a bye, 3 plays 6 and 4 plays 5. Winners go to the semifinals, then the championship.'].map(r => `<li>${r}</li>`).join('')}</ol>`;
+
+function vHistory() {
+  const ks = Object.keys(S.seasons).filter(k => S.seasons[k].archive || S.seasons[k].rounds.some((_, i) => isFinalOf(k, i))).sort((a, b) => (S.seasons[b].sort || 0) - (S.seasons[a].sort || 0));
+  if (!ks.length) return '<section><h2>No finished rounds yet</h2></section>';
+  const k = ks.includes(U.hist) ? U.hist : ks[0], s = S.seasons[k], all = {}, games = [], high = [];
+  const T = t => all[t] ||= { t, titles: 0, w: 0, l: 0, pw: 0, pl: 0, pf: 0, g: 0 };
+  for (const q of ks) {
+    const b = bracket(q), z = S.seasons[q];
+    if (b.order) T(b.order[0]).titles++;
+    z.rounds.forEach((r, i) => { const tot = totals(q, i); if (!tot) return;
+      for (const t in tot) if (z.archive || b.ms[i].some(m => m.a === t || m.b === t)) high.push({ t, p: tot[t], r: r.name, z: z.name });
+      for (const m of b.ms[i]) { const x = tot[m.a] || 0, y = tot[m.b] || 0; games.push({ ...m, x, y, r: r.name, z: z.name });
+        for (const [t, p, o] of [[m.a, x, y], [m.b, y, x]]) { const e = T(t); e.pf += p; e.g++; if (p > o) e[r.po ? 'pw' : 'w']++; if (p < o) e[r.po ? 'pl' : 'l']++; } } });
+  }
+  const rows = Object.values(all).sort((a, b) => b.titles - a.titles || (b.w + b.pw) / b.g - (a.w + a.pw) / a.g), b = bracket(k);
+  high.sort((x, y) => y.p - x.p);
+  const people = rows.map(r => [r.t, name(r.t)]).sort((x, y) => x[1] < y[1] ? -1 : 1), a1 = U.h1 || me && all[me] && me || people[0][0], a2 = U.h2 && U.h2 !== a1 ? U.h2 : people.find(p => p[0] !== a1)[0];
+  const vs = games.filter(g => [g.a, g.b].includes(a1) && [g.a, g.b].includes(a2)).map(g => g.a === a1 ? g : { ...g, a: g.b, b: g.a, x: g.y, y: g.x }), w = vs.filter(g => g.x > g.y).length, l = vs.filter(g => g.x < g.y).length;
+  return `<section><h2 style="margin-bottom:8px">All-time records</h2><table><thead><tr><th class="l">Team</th><th>Titles</th><th>W-L</th><th>Playoffs</th><th>Avg</th></tr></thead><tbody>${rows.map(r => `<tr class="${r.t === me ? 'me' : ''}"><td class="l"><b>${esc(name(r.t))}</b></td><td>${r.titles || '–'}</td><td>${r.w}-${r.l}</td><td>${r.pw}-${r.pl}</td><td>${Math.round(r.pf / r.g)}</td></tr>`).join('')}</tbody></table></section>
+    <section><h2 style="margin-bottom:10px">Head to head</h2><div class="row" style="flex-wrap:nowrap"><select id="f-h1" data-m="h1" data-r aria-label="First team">${opts(people, a1)}</select><select id="f-h2" data-m="h2" data-r aria-label="Second team">${opts(people.filter(p => p[0] !== a1), a2)}</select></div>
+      <p style="margin:12px 0 4px"><b>${vs.length ? w === l ? `All square at ${w}-${l}` : `${esc(name(w > l ? a1 : a2))} leads ${Math.max(w, l)}-${Math.min(w, l)}` : 'They haven’t met yet'}</b></p>${vs.map(g => `<div class="match"><small>${esc(g.r)}, ${esc(g.z)}${g.label && g.label !== 'Playoff' ? `, ${esc(g.label)}` : ''}</small><span>${esc(name(g.a))}</span><span class="num ${g.x < g.y ? 'lose' : ''}">${g.x}</span><span class="num ${g.y < g.x ? 'lose' : ''}">${g.y}</span><span>${esc(name(g.b))}</span></div>`).join('')}</section>
+    <section><h2 style="margin-bottom:8px">Biggest rounds</h2><ul class="list">${high.slice(0, 10).map((x, i) => `<li>${rk(x.p)}<div class="g"><b>${esc(name(x.t))}</b><div class="mut">${esc(x.r)}, ${esc(x.z)}</div></div></li>`).join('')}</ul></section>
+    <section><div class="head"><h2>Season by season</h2><div style="flex:0 1 230px"><select id="f-hist" data-m="hist" data-r aria-label="Season">${opts(ks.map(q => [q, S.seasons[q].name]), k)}</select></div></div>
+      ${b.order ? `<h3>Final order</h3><ul class="list">${b.order.map((t, i) => `<li>${rk(i + 1)}<b class="g">${esc(name(t))}</b>${s.rosters?.[t]?.mvp ? `<span class="mut" style="text-align:right">MVP ${esc(s.rosters[t].mvp)}</span>` : ''}</li>`).join('')}</ul>` : ''}
+      ${s.mvp ? `<p class="note">League MVP: <b>${esc(s.mvp)}</b><br>Draft steal: <b>${esc(s.steal)}</b></p>` : ''}
+      <h3 style="margin:18px 0 6px">Regular season</h3>${vStandings(k)}
+      ${s.rosters ? `<details style="margin-top:16px"><summary>Rosters</summary><div class="cols" style="padding-bottom:14px">${s.final.map(t => `<div><h3>${esc(name(t))}</h3><div>${esc((s.rosters[t]?.riders || []).join(', '))}</div>${s.rosters[t]?.steal ? `<div class="mut">Draft steal: ${esc(s.rosters[t].steal)}</div>` : ''}</div>`).join('')}</div></details>` : ''}${vRounds(k, -1)}</section>`;
+}
+
+/* ---------- commissioner ---------- */
+function vAdmin() {
+  if (!owner) return '<section><h2>Only the commissioner can open this</h2></section>';
+  return `<div class="tabs">${[['scores', 'Results'], ['season', 'Season and draft'], ['people', 'Teams']].map(([v, l]) => `<button class="btn sm" data-act="admin" data-v="${v}" aria-pressed="${U.admin === v}">${l}</button>`).join('')}</div>` + { scores: aScores, season: aSeason, people: aPeople }[U.admin]();
+}
+function aScores() {
+  const s = season();
+  if (!s || !S.rosters) return '<section><h2>Results open once the draft is done</h2></section>';
+  let i = U.finFor.startsWith(sid() + '~') ? +U.finFor.split('~').pop() : -1;
+  if (i < 0) { i = curRound(); if (i < 0) i = s.rounds.length - 1; loadFin(i); }
+  const done = isFinal(i), motos = s.disc === 'mx' ? 2 : 1, need = [...new Set(s.teams.flatMap(t => { const l = eff(t, i); return [l.star, ...l.act]; }).filter(Boolean))].sort(), extra = Object.keys(U.fin).filter(n => !need.includes(n) && U.fin[n].some(Boolean)).sort();
+  const row = n => `<li><b class="g">${esc(n)}</b>${Array.from({ length: motos }, (_, m) => `<input class="fin" inputmode="numeric" maxlength="2" id="p-${slug(n)}-${m}" data-fin="${esc(n)}" data-k="${m}" aria-label="${esc(n)} ${motos > 1 ? 'moto ' + (m + 1) : 'finish'}" placeholder="${motos > 1 ? 'M' + (m + 1) : 'Pos'}" value="${esc(U.fin[n]?.[m] ?? '')}" ${done ? 'disabled' : ''}>`).join('')}<span class="num" style="width:34px;text-align:right;font-size:20px" data-pt="${esc(n)}">${L.riderPoints(U.fin[n])}</span></li>`;
+  return `<section><label>Round<select id="f-round" data-round>${opts(s.rounds.map((r, x) => [String(x), r.name + (isFinal(x) ? ' (final)' : '')]), String(i))}</select></label>
+    ${done ? `<p class="note">These results are final. Reopen the round to change them.</p>${btn('reopen', 'Reopen round', { i })}` : `<div class="form" style="margin-top:14px"><label>Paste a finishing order<textarea id="f-paste" data-m="paste" rows="4" placeholder="1 Rider Name&#10;2 Rider Name">${esc(U.paste)}</textarea></label><p class="mut">One rider per line. Paste the 250 and 450 results one after the other. Check the numbers below before you finish.</p>
+    ${motos > 1 ? `<label>These are from<select id="f-moto" data-m="moto">${opts([['0', 'Moto 1'], ['1', 'Moto 2']], String(U.moto))}</select></label>` : ''}<div>${btn('readPaste', 'Fill in positions')}</div></div>`}</section>
+    <section><h2>Finishing positions</h2><p class="mut">Riders in someone’s lineup. Leave blank if he didn’t race or qualify.</p><ul class="list" style="margin-top:8px">${need.map(row).join('') || '<li class="mut">No lineups set for this round.</li>'}</ul>
+    ${extra.length ? `<details><summary>Other riders scored (${extra.length})</summary><ul class="list">${extra.map(row).join('')}</ul></details>` : ''}
+    ${done ? '' : `<div class="row" style="margin-top:16px">${btn('saveScores', 'Make it final', { i, f: 1 }, 'go')}${btn('saveScores', 'Post as unofficial', { i, f: '' })}</div>`}</section>`;
+}
+function loadFin(i) { U.finFor = sid() + '~' + i; U.fin = clone(scoreDoc(i)?.res || {}); U.paste = ''; }
+const local = iso => { if (!iso) return ''; const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+function aSeason() {
+  const s = season(), p = phase();
+  let h = '';
+  if (p === 'setup') {
+    const ids = Object.keys(S.managers).sort(), ord1 = (U.order || s.teams).filter(t => s.teams.includes(t)); s.teams.forEach(t => ord1.includes(t) || ord1.push(t)); U.order = ord1;
+    h += `<section><h2>Who’s racing ${esc(s.name)}?</h2><div class="cols" style="gap:0 24px;margin-top:8px">${ids.map(t => `<label class="pick"><input type="checkbox" data-team="${t}" id="tm-${t}" ${s.teams.includes(t) ? 'checked' : ''}>${esc(name(t))}</label>`).join('')}</div><p class="mut">Someone new? Add them under Teams.</p></section>
+      <section><div class="head"><h2>Draft order</h2>${btn('mixOrder', 'Shuffle', {}, 'sm')}</div><ul class="list">${ord1.map((t, i) => `<li>${rk(i + 1)}${tp(t)}<b class="g">${esc(name(t))}</b>${btn('up', 'Move up', { t }, 'sm', !i)}</li>`).join('')}</ul>
+      <div class="form" style="margin-top:14px"><label>Order each round<select id="f-snake" data-m="snake">${opts([['1', 'Snake: reverses every round'], ['0', 'Same order every round']], U.snake || '1')}</select></label><div>${btn('startDraft', 'Open the draft', {}, 'go', s.teams.length < 4)}</div><p class="mut">This also draws the weekly matchups. ${s.teams.length < 4 ? 'You need at least 4 teams.' : 'If you draft in person, you can enter every pick yourself.'}</p></div></section>`;
+  }
+  if (p === 'draft') h += `<section><h2>The draft is open</h2><p class="mut">Make or undo picks from Home.</p><div class="row" style="margin-top:12px">${btn('go', 'Go to the draft', { v: 'home' }, 'go')}${btn('killDraft', 'Cancel the draft', {}, 'warn')}</div></section>`;
+  if (s && !s.archive && p !== 'over') h += `<section><h2>Rounds and lock times</h2><p class="mut">Times are in your time zone. Set each one to the first 250 gate drop.</p><ul class="list" style="margin-top:8px">${s.rounds.map((r, i) => `<li style="flex-wrap:wrap"><input style="flex:1 1 150px" id="rn-${i}" data-rn="${i}" aria-label="Round ${i + 1} name" value="${esc(r.name)}" ${isFinal(i) ? 'disabled' : ''}><input style="flex:1 1 190px" type="datetime-local" id="rl-${i}" data-rl="${i}" aria-label="${esc(r.name)} lock time" value="${local(r.lock)}" ${isFinal(i) ? 'disabled' : ''}></li>`).join('')}</ul>
+    ${p === 'season' && !s.rounds.some((_, i) => scoreDoc(i)) ? `<div class="row" style="margin-top:12px">${btn('redraw', 'Redraw matchups', {}, 'sm')}</div>` : ''}</section>`;
+  if (p === 'over' || p === 'none') h += `<section><h2>Start a new season</h2><div class="form" style="margin-top:10px"><label>Name<input id="f-nsn" data-m="nsn" value="${esc(U.nsn ?? '')}" placeholder="Motocross 2027"></label><label>Type<select id="f-nsd" data-m="nsd">${opts([['mx', 'Motocross: two motos, 11 rounds'], ['sx', 'Supercross: one main, 17 rounds']], U.nsd || 'mx')}</select></label><div>${btn('newSeason', 'Create season', {}, 'go')}</div><p class="mut">Starts from the 2027 calendar. You can change any round before the draft.</p></div></section>`;
+  else if (p !== 'setup') h += '<section><p class="mut">You can start the next season as soon as this one’s final round is in.</p></section>';
+  return h || '';
+}
+function aPeople() {
+  return `<section><h2>Backup</h2><p class="mut">The league is saved in this browser only. Save a backup often, and load it to move to another device.</p><div class="row" style="margin-top:12px">${btn('backup', 'Save backup', {}, 'go')}<label class="btn" style="display:inline-flex;align-items:center;font-size:16px">Load backup<input type="file" id="f-restore" data-restore accept=".json,application/json" style="position:absolute;opacity:0;width:1px;min-height:1px;height:1px"></label></div></section><section><h2>Teams</h2><p class="mut">This copy lives on this device, so you run every team from here. Tap Manage to make moves for someone.</p><ul class="list" style="margin-top:8px">${Object.keys(S.managers).sort().map(t => `<li style="flex-wrap:wrap">${tp(t)}<div class="g" style="flex:1 1 110px"><b>${esc(name(t))}</b><div class="mut">${S.managers[t].uid ? S.managers[t].uid === uid ? 'you' : 'signed up' : S.managers[t].dev ? 'signed up' : 'not claimed yet'}</div></div>${btn('rename', 'Rename', { t }, 'sm')}${S.managers[t].uid || S.managers[t].dev ? btn('unclaim', 'Free up', { t }, 'sm') : ''}${t !== me ? btn('actAs', 'Manage', { t }, 'sm') : ''}</li>`).join('')}</ul></section>
+    <section><h2>Add a team</h2><form class="row" data-form="newTeam" style="margin-top:10px;flex-wrap:nowrap"><input id="f-nm" data-m="nm" maxlength="24" aria-label="New team name" placeholder="Name" value="${esc(U.nm)}"><button class="btn go">Add</button></form></section>`;
+}
+
+/* ---------- drawing ---------- */
+function whoAmI() {
+  const byId = uid && Object.keys(S.managers).find(t => S.managers[t].uid === uid);
+  me = owner && U.acting && S.managers[U.acting] ? U.acting : byId || (U.as && S.managers[U.as] && !(S.managers[U.as].uid && uid && S.managers[U.as].uid !== uid) ? U.as : null);
+}
+let dirty = false;
+const typing = () => { const a = document.activeElement; return a && $('#view').contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.type !== 'checkbox'; };
+function render(force) {
+  if (!ready) return;
+  if (!force && typing()) { dirty = true; return; }
+  dirty = false; memo = {}; whoAmI();
+  const v = $('#view'), id = document.activeElement?.id, y = v.scrollTop;
+  $('#lname').textContent = S.league.main?.name || 'SMX Fantasy';
+  $('#sname').textContent = (season()?.name || 'No season yet') + (stale ? ' (may be out of date)' : '');
+  $('#who').textContent = me ? name(me) + (U.acting ? ' (managing)' : '') : 'Pick team';
+  $('#nav').innerHTML = tab0.map(t => `<button data-act="go" data-v="${t}" ${U.tab === t ? 'aria-current="page"' : ''}>${TABS[t]}</button>`).join('');
+  const warn = dead ? `<section><p class="err">${esc(dead)}</p></section>` : readOnly ? '<section><p class="note"><b>You can look, but not make moves yet.</b> Ask the commissioner to invite you as an Editor from the Share menu.</p></section>' : '';
+  try { v.innerHTML = warn + { home: vHome, team: vTeam, riders: vRiders, league: vLeague, history: vHistory, admin: vAdmin }[U.tab]() + (owner && U.tab !== 'admin' ? `<section><div class="row">${btn('admin', 'Run the league', { v: phase() === 'season' ? 'scores' : 'season' }, 'sm')}<span class="mut">Only you see this.</span></div></section>` : ''); }
+  catch (e) { console.error(e); v.innerHTML = '<section><h2>This page couldn’t be drawn</h2><p class="mut">Something in the league data doesn’t add up. Try another tab, and tell the commissioner.</p></section>'; }
+  v.scrollTop = y;
+  if (id && document.activeElement?.id !== id) document.getElementById(id)?.focus({ preventScroll: true });
+}
+let q = 0;
+const soon = () => { cancelAnimationFrame(q); q = requestAnimationFrame(() => render()); };
+function go(t) { U.tab = t; if (location.hash !== '#' + t) location.hash = t; render(true); $('#view').scrollTop = 0; }
+
+/* ---------- writing ---------- */
+const stop = m => { const e = new Error(m); e.said = true; throw e; };
+async function run(fn) {
+  if (busy) return;
+  if (!db) return toast('Not connected to the league yet.');
+  busy = true; render(true);
+  try { await fn(); }
+  catch (e) {
+    console.error(e);
+    if (e.said) toast(e.message);
+    else if (e.code === 'invalid_argument') { readOnly = !owner; toast('The league didn’t accept that. You may only have view access.'); }
+    else if (e.code === 'quota_exceeded') toast('League storage is full. Tell the commissioner.');
+    else toast('That didn’t save. Check your connection and try again.');
+  } finally { busy = false; render(true); }
+}
+const log = (text, team = me, type = 'move') => db.collection('log').add({ at: new Date().toISOString(), text, team: team || null, type, season: sid() || null }).catch(() => {});
+// One person at a time changes rosters, claims, trades or the draft.
+async function locked(key, fn) {
+  const ref = db.doc('locks/' + key);
+  for (let k = 0; ; k++) {
+    const r = await ref.acquire({ holder: tabId, ttlMs: 6000 });
+    if (r.acquired) break;
+    if (k > 11) stop('Someone else is making a move right now. Try again in a moment.');
+    await new Promise(f => setTimeout(f, 500 + Math.random() * 300));
+  }
+  try { return await fn(); } finally { ref.acquire({ holder: tabId, ttlMs: 1000 }).catch(() => {}); }
+}
+const fresh = async p => { const d = await db.doc(p).get(); return d.exists ? clone(d.data()) : null; };
+const freshRosters = async () => await fresh('rosters/' + sid()) || stop('Rosters aren’t ready yet.');
+// Saves rosters, first pinning any locked lineup so a later move can't change a race already under way.
+async function saveRosters(next, changed) {
+  const s = season();
+  for (let i = 0; i < s.rounds.length; i++) if (!isFinal(i)) {
+    const lockd = Date.now() >= lockAt(s.rounds[i]);
+    for (const t of changed) {
+      const key = `${sid()}~${i}~${t}`, d = S.lineups[key];
+      if (lockd && !d) { const l = eff(t, i); await db.doc('lineups/' + key).set({ season: sid(), star: l.star, act: l.act }); }
+      if (!lockd && d) { const on = next.teams[t].r, l = { star: on.includes(d.star) ? d.star : null, act: d.act.filter(n => on.includes(n)) }; if (l.star !== d.star || l.act.length !== d.act.length) await db.doc('lineups/' + key).set({ season: sid(), ...l }); }
+    }
+    if (!lockd) break;
+  }
+  await db.doc('rosters/' + sid()).set(next);
+}
+const saveSeason = fn => { const s = clone(season()); fn(s); return db.doc('seasons/' + sid()).set(s); };
+
+// Decides claims whose time is up. Any open copy of the app can do it; a second run changes nothing.
+let settling = false;
+async function settle() {
+  if (settling || busy || !db || readOnly || !S.rosters || phase() !== 'season' || !openClaims().some(c => Date.parse(c.closes) <= Date.now())) return;
+  settling = true;
+  try { await locked(sid(), settleNow); } catch (e) { console.warn(e); } finally { settling = false; }
+}
+async function settleNow() {
+  const snap = await db.collection('claims').where('season', '==', sid()).get(), due = snap.docs.map(d => ({ id: d.id, ...clone(d.data()) })).filter(c => c.status === 'open' && Date.parse(c.closes) <= Date.now()).sort((a, b) => a.closes < b.closes ? -1 : 1);
+  for (const c of due) {
+    const ro = await freshRosters(), had = L.ownerOf(ro, c.rider);
+    if (had) { await db.doc('claims/' + c.id).update({ status: 'done', winner: had }); continue; }
+    const w = L.award(c, ro);
+    if (!w) { await db.doc('claims/' + c.id).update({ status: 'failed' }); await log(`Nobody had room for ${c.rider}, so he stays a free agent.`, null); continue; }
+    const t = ro.teams[w.team];
+    if (w.drop) t.r = t.r.filter(n => n !== w.drop);
+    t.r.push(c.rider); ro.last = { ...ro.last, [w.team]: c.closes };
+    await saveRosters(ro, [w.team]);
+    await db.doc('claims/' + c.id).update({ status: 'done', winner: w.team });
+    await log(`${name(w.team)} picked up ${c.rider}${w.drop ? ` and released ${w.drop}` : ''}${w.team !== c.by ? `, ahead of ${name(c.by)} on waivers` : ''}.`, w.team);
+  }
+}
+async function askDrop(title, body, needDrop) {
+  const t = mine(me);
+  if (t.r.length > L.SIZE) { toast(`You have ${t.r.length} riders. Release down to ${L.SIZE} first.`); return null; }
+  return ask(title, body, 'Confirm', needDrop ? `<label>Release<select name="drop" id="d-drop">${opts(t.r.map(n => [n, n]))}</select></label>` : '');
+}
+
+const A = {
+  backup: () => { smxLocal.backup(); },
+  go: d => { if (d.r) U.rt = d.r; go(d.v); },
+  rt: d => { U.rt = d.v; if (U.tab !== 'riders') go('riders'); else render(true); },
+  admin: d => { U.admin = d.v; go('admin'); },
+  async who() {
+    const free = Object.keys(S.managers).sort();
+    if (!ready) return;
+    if (U.acting) { U.acting = ''; toast('Back to your own team.'); return render(true); }
+    const r = await ask(me ? 'Switch teams?' : 'Which team is yours?', me ? `You’re managing ${esc(name(me))}.` : 'Only pick your own. The commissioner can fix a mix-up.', 'That’s me', `<label>Team<select name="t" id="d-team">${opts(free.map(t => [t, name(t) + (t !== me && (S.managers[t].uid || S.managers[t].dev) ? ' (taken)' : '')]), me)}</select></label>`);
+    if (!r || r.t === me) return;
+    run(() => locked('managers', async () => {
+      const m = await fresh('managers/' + r.t);
+      if (!m) stop('That team no longer exists.');
+      if (m.uid && m.uid !== uid || !m.uid && m.dev && m.dev !== devId()) stop(`${m.name} is already taken. Ask the commissioner to free it up.`);
+      for (const t in S.managers) if (t !== r.t && (uid && S.managers[t].uid === uid || S.managers[t].dev && S.managers[t].dev === devId())) await db.doc('managers/' + t).update({ uid: null, dev: null });
+      await db.doc('managers/' + r.t).update({ uid: uid || null, dev: uid ? null : devId() });
+      U.as = r.t; try { localStorage.setItem('smx-team', r.t); } catch {}
+      toast(`You’re managing ${m.name}.`);
+    }));
+  },
+  async number() {
+    const t = me, used = Object.keys(S.managers).filter(x => x !== t && S.managers[x].num).sort((a, b) => S.managers[a].num - S.managers[b].num);
+    const r = await ask(t === me && S.managers[t].num ? 'Change your number' : 'Pick your number', `Anything from 2 to 999. #1 goes to the defending champion.${used.length ? ` Taken: ${used.map(x => `${S.managers[x].num} (${esc(name(x))})`).join(', ')}.` : ''}`, 'Save', `<label>Number<input name="n" id="d-num" inputmode="numeric" maxlength="3" autocomplete="off" value="${S.managers[t].num || ''}"></label>`);
+    if (!r) return;
+    const n = /^\d{1,3}$/.test(r.n.trim()) ? +r.n : 0;
+    if (n === 1) return toast('#1 is only for the defending champion.');
+    if (n < 2) return toast('Pick a number from 2 to 999.');
+    run(() => locked('managers', async () => {
+      const all = await db.collection('managers').get(), had = all.docs.find(d => d.id !== t && d.data().num === n);
+      if (had) stop(`${had.data().name} already has #${n}.`);
+      await db.doc('managers/' + t).update({ num: n }); await log(`${name(t)} is running #${n}.`, t);
+    }));
+  },
+  post: () => { const text = U.post.trim(); if (!text) return; if (!me) return toast('Pick your team first.'); run(async () => { await db.collection('log').add({ at: new Date().toISOString(), text, team: me, type: 'post', season: sid() || null }); U.post = ''; }); },
+
+  slot: d => run(async () => {
+    const i = editRound(), l = eff(me, i);
+    if (i < 0) stop('Lineups are locked.');
+    let act = l.act.filter(n => n !== d.n), star = l.star === d.n ? null : l.star;
+    if (d.v === 's') { if (i && eff(me, i - 1).star === d.n) stop(`${d.n} was your all-star last round.`); if (star) act.push(star); star = d.n; }
+    if (d.v === 'a') act.push(d.n);
+    if (act.length + (star ? 1 : 0) > L.ACTIVE) stop('You already have 3 riders in. Bench one first.');
+    await db.doc(`lineups/${sid()}~${i}~${me}`).set({ season: sid(), star, act });
+  }),
+  async riderMenu(d) {
+    const ir = mine(me).ir, r = await ask(d.n, '', 'Do it', `<label>What do you want to do?<select name="v" id="d-menu"><option value="ir" ${ir ? 'disabled' : 'selected'}>Move to injured reserve${ir ? ' (spot is full)' : ''}</option><option value="rel" ${ir ? 'selected' : ''}>Release him</option></select></label><p class="mut">Injured reserve is only for riders missing at least the next race. Anyone can claim a released rider.</p>`);
+    if (!r) return;
+    if (r.v === 'rel') return A.release(d, true);
+    run(() => locked(sid(), async () => {
+      const ro = await freshRosters(), t = ro.teams[me];
+      if (t.ir || !t.r.includes(d.n)) stop('Your roster just changed. Try again.');
+      t.r = t.r.filter(n => n !== d.n); t.ir = d.n;
+      await saveRosters(ro, [me]); await log(`${name(me)} moved ${d.n} to injured reserve.`);
+    }));
+  },
+  async release(d, sure) {
+    if (sure !== true && !await ask(`Release ${d.n}?`, 'He becomes a free agent right away.', 'Release')) return;
+    run(() => locked(sid(), async () => {
+      const ro = await freshRosters(), t = ro.teams[me];
+      if (t.ir === d.n) t.ir = null; else if (t.r.includes(d.n)) t.r = t.r.filter(n => n !== d.n); else stop('He’s already off your roster.');
+      await saveRosters(ro, [me]); await log(`${name(me)} released ${d.n}.`);
+    }));
+  },
+  async irBack() {
+    const t = mine(me), r = await askDrop(`Activate ${t.ir}?`, t.r.length >= L.SIZE ? 'Your roster is full, so someone has to go.' : 'He joins your roster on the bench.', t.r.length >= L.SIZE);
+    if (!r) return;
+    run(() => locked(sid(), async () => {
+      const ro = await freshRosters(), q = ro.teams[me], who = q.ir;
+      if (!who) stop('Injured reserve is empty.');
+      if (r.drop) q.r = q.r.filter(n => n !== r.drop);
+      if (q.r.length >= L.SIZE) stop('Your roster is still full.');
+      q.r.push(who); q.ir = null;
+      await saveRosters(ro, [me]); await log(`${name(me)} activated ${who}${r.drop ? ` and released ${r.drop}` : ''}.`);
+    }));
+  },
+
+  addRider: d => run(async () => { await db.doc('pool/main').update({ names: { [slug(d.n)]: d.n } }); U.q = U.dq = d.n; toast(`${d.n} added.`); }),
+  async claim(d) {
+    if (!season().teams.includes(me)) return toast('Your team isn’t in this season.');
+    const o = order(), ahead = o.slice(0, o.indexOf(me)), full = mine(me).r.length >= L.SIZE;
+    const r = await askDrop(`Pick up ${d.n}?`, ahead.length ? `${ahead.length === 1 ? '1 team is' : ahead.length + ' teams are'} ahead of you on waivers and can still ask for him. It’s decided in 24 hours, or when the next race starts.` : 'You’re first on waivers, so he’s yours right away.', full);
+    if (!r) return;
+    run(() => locked(sid(), async () => {
+      await settleNow();
+      const ro = await freshRosters(), cs = await db.collection('claims').where('season', '==', sid()).get();
+      if (L.ownerOf(ro, d.n)) stop(`${d.n} is already on a team.`);
+      if (cs.docs.some(c => c.data().status === 'open' && c.data().rider === d.n)) stop(`Someone just claimed ${d.n}. Check Claims.`);
+      const now = Date.now(), next = Math.min(...season().rounds.map(lockAt).filter(x => x > now), Infinity);
+      const closes = new Date(ahead.length ? Math.min(now + L.DAY, next) : now).toISOString();
+      await db.doc(`claims/${sid()}~${slug(d.n)}~${now}`).set({ season: sid(), rider: d.n, by: me, order: o, wants: { [me]: { drop: r.drop || null } }, closes, status: 'open' });
+      if (ahead.length) { await log(`${name(me)} put in a claim for ${d.n}.`); U.rt = 'claims'; } else await settleNow();
+    }));
+  },
+  async want(d) {
+    const c = S.claims[d.id], r = await askDrop(`Claim ${c.rider}?`, 'If nobody higher on waivers wants him, he’s yours when time runs out.', mine(me).r.length >= L.SIZE);
+    if (r) run(() => locked(sid(), async () => { if (Date.parse(c.closes) <= Date.now()) stop('That claim just closed.'); await db.doc('claims/' + d.id).update({ wants: { [me]: { drop: r.drop || null } } }); await log(`${name(me)} wants ${c.rider} too.`); }));
+  },
+  unwant: d => run(() => locked(sid(), async () => { const c = await fresh('claims/' + d.id); if (c?.status !== 'open') stop('That claim is already decided.'); delete c.wants[me]; if (!Object.values(c.wants).some(Boolean)) c.status = 'withdrawn'; await db.doc('claims/' + d.id).set(c); await log(`${name(me)} dropped out of the claim for ${c.rider}.`); })),
+
+  tradeSend: () => { if (!U.give.length || !U.get.length) return toast('Pick at least one rider on each side.'); run(async () => {
+    const t = { season: sid(), from: me, to: U.tw, give: U.give, get: U.get, note: U.note.trim(), status: 'open', at: new Date().toISOString() };
+    if (!tradeOk(t)) stop('A rider in that offer has moved. Check both rosters.');
+    await db.collection('trades').add(t); await log(`${name(me)} offered ${name(U.tw)} a trade.`);
+    U.give = []; U.get = []; U.note = ''; U.tw = ''; toast('Offer sent.'); }); },
+  async tradeYes(d) {
+    const x = S.trades[d.id];
+    if (!await ask('Accept this trade?', `You send ${esc(x.get.join(', '))} and get ${esc(x.give.join(', '))}.`, 'Accept')) return;
+    run(() => locked(sid(), async () => {
+      const t = await fresh('trades/' + d.id), ro = await freshRosters(), a = ro.teams[t.from], b = ro.teams[t.to];
+      if (t.status !== 'open') stop('That offer is no longer open.');
+      if (!t.give.every(n => a.r.includes(n)) || !t.get.every(n => b.r.includes(n))) stop('A rider in this deal has moved.');
+      a.r = [...a.r.filter(n => !t.give.includes(n)), ...t.get]; b.r = [...b.r.filter(n => !t.get.includes(n)), ...t.give];
+      await saveRosters(ro, [t.from, t.to]); await db.doc('trades/' + d.id).update({ status: 'accepted' });
+      await log(`Trade: ${name(t.from)} sends ${t.give.join(', ')} to ${name(t.to)} for ${t.get.join(', ')}.`);
+    }));
+  },
+  tradeNo: d => run(async () => { const t = S.trades[d.id]; await db.doc('trades/' + d.id).update({ status: t.from === me ? 'withdrawn' : 'declined' }); }),
+
+  pick: d => run(() => locked(sid(), async () => {
+    const dr = await fresh('draft/' + sid()), c = dr && L.onClock(dr);
+    if (!c) stop('The draft is over.');
+    if (c.team !== me && !owner) stop(`${name(c.team)} is on the clock.`);
+    if (c.pick !== S.draft.picks.length + 1) stop('The board just moved. Check who’s up.');
+    if (dr.picks.some(p => p.rider === d.n)) stop(`${d.n} is already gone.`);
+    dr.picks.push({ team: c.team, rider: d.n });
+    await db.doc('draft/' + sid()).set(dr); U.dq = '';
+    await log(`${name(c.team)} drafted ${d.n}, round ${c.round}.`, c.team);
+    if (!L.onClock(dr)) await buildRosters(dr);
+  })),
+  undoPick: () => run(() => locked(sid(), async () => { const dr = await fresh('draft/' + sid()); const p = dr.picks.pop(); await db.doc('draft/' + sid()).set(dr); if (p) await log(`Commissioner took back ${name(p.team)}’s pick of ${p.rider}.`, null); })),
+
+  mixOrder: () => { U.order = L.shuffle(U.order); render(true); },
+  up: d => { const i = U.order.indexOf(d.t); [U.order[i - 1], U.order[i]] = [U.order[i], U.order[i - 1]]; render(true); },
+  async startDraft() {
+    if (!await ask('Open the draft?', `${season().teams.length} teams, ${L.SIZE} rounds. ${esc(name(U.order[0]))} picks first. Teams can’t be added after this.`, 'Open it')) return;
+    run(async () => { await saveSeason(drawMatches); await db.doc('draft/' + sid()).set({ order: U.order, picks: [], rounds: L.SIZE, snake: (U.snake || '1') === '1' }); await log(`The ${season().name} draft is open.`, null); go('home'); });
+  },
+  async killDraft() { if (await ask('Cancel the draft?', 'Every pick so far is lost.', 'Cancel the draft')) run(() => db.doc('draft/' + sid()).delete()); },
+  redraw: () => run(async () => { await saveSeason(drawMatches); await log('Weekly matchups were redrawn.', null); }),
+  newSeason: () => run(async () => {
+    const disc = U.nsd || 'mx', p = S.league.presets?.[disc], nm = (U.nsn || p?.name || 'New season').trim(), id = `${disc}-${Date.now().toString(36)}`;
+    if (!p) stop('The race calendar is missing.');
+    await db.doc('seasons/' + id).set({ name: nm, disc, teams: season()?.teams || Object.keys(S.managers), rounds: p.rounds, sort: Date.now() });
+    await db.doc('league/main').update({ current: id }); U.order = null; U.nsn = undefined; U.finFor = '';
+  }),
+
+  readPaste: () => { const got = L.readResults(U.paste, poolNames()), n = Object.keys(got).length; for (const r in got) { const a = U.fin[r] = [...(U.fin[r] || [])]; a[+U.moto] = String(got[r]); for (let k = 0; k < a.length; k++) a[k] ??= ''; } U.paste = ''; render(true); toast(n ? `Found ${n} riders.` : 'No rider names matched. Check the spelling.'); },
+  async saveScores(d) {
+    const i = +d.i, fin = !!d.f, s = season();
+    if (Date.now() < lockAt(s.rounds[i])) return toast('Lineups haven’t locked for this round yet.');
+    if (fin && i !== curRound()) return toast(`Finish ${s.rounds[curRound()].name} first.`);
+    if (fin && !await ask(`Make ${s.rounds[i].name} final?`, 'This updates the standings and the waiver order for everyone.', 'Make it final')) return;
+    run(() => locked(sid(), async () => {
+      const res = {}, pts = {}, lineups = {}, tot = {};
+      for (const n in U.fin) if (U.fin[n].some(Boolean)) { res[n] = U.fin[n].map(x => String(x ?? '')); pts[n] = L.riderPoints(res[n]); }
+      for (const t of s.teams) { const l = eff(t, i); lineups[t] = { star: l.star, act: l.act }; tot[t] = L.lineupTotal(l, pts); }
+      await db.doc(`scores/${sid()}~${i}`).set({ res, pts, final: fin, ...(fin ? { lineups, totals: tot } : {}) });
+      if (fin) { for (const t of s.teams) if (!S.lineups[`${sid()}~${i}~${t}`]) await db.doc(`lineups/${sid()}~${i}~${t}`).set({ season: sid(), ...lineups[t] });
+        const top = Object.entries(tot).sort((a, b) => b[1] - a[1])[0]; await log(`${s.rounds[i].name} is final. ${name(top[0])} had the best round with ${top[1]}.`, null); go('home'); U.finFor = ''; }
+      toast(fin ? 'Round is final.' : 'Unofficial scores posted.');
+    }));
+  },
+  async reopen(d) { const i = +d.i; if (season().rounds.some((_, k) => k > i && isFinal(k))) return toast('Reopen the later rounds first.'); if (await ask('Reopen this round?', 'Standings go back to how they were until you finish it again.', 'Reopen')) run(async () => { const x = clone(scoreDoc(i)); await db.doc(`scores/${sid()}~${i}`).set({ res: x.res, pts: x.pts, final: false }); }); },
+
+  async rename(d) { const r = await ask(`Rename ${name(d.t)}`, '', 'Save', `<label>Name<input name="n" id="d-name" maxlength="24" value="${esc(name(d.t))}"></label>`); if (r?.n.trim()) run(() => db.doc('managers/' + d.t).update({ name: r.n.trim() })); },
+  async unclaim(d) { if (await ask(`Free up ${name(d.t)}?`, 'Someone else can then pick this team.', 'Free it up')) run(() => db.doc('managers/' + d.t).update({ uid: null, dev: null })); },
+  actAs: d => { U.acting = d.t; go('team'); toast(`You’re making moves for ${name(d.t)}. Tap the name up top to stop.`); },
+  newTeam: () => { const n = U.nm.trim(), id = slug(n); if (!n) return; if (S.managers[id]) return toast('That name is taken.'); run(async () => { await db.doc('managers/' + id).set({ name: n, uid: null }); U.nm = ''; }); }
+};
+function drawMatches(s) { const reg = s.rounds.filter(r => !r.po), ms = L.schedule(s.teams, reg.length); reg.forEach((r, i) => r.m = ms[i]); }
+async function buildRosters(dr) {
+  if (await fresh('rosters/' + sid())) return;
+  await db.doc('rosters/' + sid()).set({ teams: Object.fromEntries(dr.order.map(t => [t, { r: dr.picks.filter(p => p.team === t).map(p => p.rider), ir: null }])), last: {} });
+  await log('The draft is done. Set your lineups!', null);
+}
+function devId() { try { let d = localStorage.getItem('smx-dev'); if (!d) localStorage.setItem('smx-dev', d = tabId + Date.now().toString(36)); return d; } catch { return tabId; } }
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) A[b.dataset.act]?.({ ...b.dataset }); });
+document.addEventListener('submit', e => { const f = e.target.dataset.form; if (f) { e.preventDefault(); A[f](); } });
+$('#view').addEventListener('input', e => {
+  const t = e.target, d = t.dataset;
+  if (d.m) { U[d.m] = t.value; if (d.live) document.getElementById(d.live).innerHTML = d.live === 'rlist' ? riderList() : draftList(); }
+  if (d.fin) { const m = season().disc === 'mx' ? 2 : 1, a = U.fin[d.fin] = Array.from({ length: m }, (_, k) => U.fin[d.fin]?.[k] ?? ''); a[+d.k] = t.value.replace(/\D/g, ''); $(`[data-pt="${CSS.escape(d.fin)}"]`).textContent = L.riderPoints(a); }
+});
+$('#view').addEventListener('change', e => {
+  const t = e.target, d = t.dataset;
+  if ('restore' in d && t.files[0]) { const file = t.files[0]; t.value = ''; ask('Load this backup?', 'It replaces everything in this copy of the league.', 'Load it').then(y => y && smxLocal.restore(file).then(() => location.reload(), () => toast('That file isn’t a league backup.'))); return; }
+  if (d.arr) U[d.arr] = t.checked ? [...U[d.arr], t.value] : U[d.arr].filter(n => n !== t.value);
+  if ('round' in d) { loadFin(+t.value); render(true); }
+  if ('r' in d) { if (d.clear) U[d.clear] = []; render(true); }
+  if (d.team) run(() => saveSeason(s => { s.teams = t.checked ? [...s.teams, d.team].sort() : s.teams.filter(x => x !== d.team); }));
+  if (d.rn && t.value.trim()) run(() => saveSeason(s => { s.rounds[+d.rn].name = t.value.trim(); }));
+  if (d.rl) run(() => saveSeason(s => { s.rounds[+d.rl].lock = t.value ? new Date(t.value).toISOString() : null; }));
+});
+$('#view').addEventListener('focusout', () => setTimeout(() => dirty && render(), 60));
+addEventListener('hashchange', () => { const t = location.hash.slice(1); if (t !== U.tab && (TABS[t] || t === 'admin')) { U.tab = t; render(true); $('#view').scrollTop = 0; } });
+let lastLock = -2;
+setInterval(() => { document.querySelectorAll('[data-cd]').forEach(e => e.textContent = left(+e.dataset.cd)); if (ready) { const k = editRound(); if (k !== lastLock) { lastLock = k; soon(); } settle(); } }, 15000);
+
+/* ---------- start ---------- */
+const failed = m => { ready ? (stale = true, soon()) : $('#view').innerHTML = `<section><h2>The league isn’t loading</h2><p class="mut">${m}</p></section>`; };
+function listen(ref, put, list) {
+  let first;
+  const got = new Promise(r => first = r);
+  const un = ref.onSnapshot(s => { put(list ? s.docs : s.exists ? s.data() : null); if (!s.metadata.fromCache || (list ? s.docs.length : s.exists)) first(); if (!s.metadata.fromCache) stale = false; if (ready) { follow(); soon(); settle(); } },
+    e => { console.error(e); dead = 'The connection to the league was lost. Reopen the app to carry on.'; first(); soon(); });
+  return { un, got };
+}
+const byId = docs => Object.fromEntries(docs.map(d => [d.id, d.data()]));
+// The current season has its own listeners, swapped when a new season starts.
+function follow() {
+  const k = sid();
+  if (!k || k === subFor) return Promise.resolve();
+  subFor = k; subs.forEach(s => s.un()); S.rosters = S.draft = null; S.lineups = {}; S.claims = {}; S.trades = {};
+  const w = c => db.collection(c).where('season', '==', k);
+  subs = [listen(db.doc('rosters/' + k), d => S.rosters = d), listen(db.doc('draft/' + k), d => S.draft = d), ...['lineups', 'claims', 'trades'].map(c => listen(w(c), d => S[c] = byId(d), true))];
+  return Promise.all(subs.map(s => s.got));
+}
+async function start(saved) {
+  if (saved?.U) U = { ...U, ...saved.U };
+  const h = location.hash.slice(1); if (TABS[h] || h === 'admin') U.tab = h;
+  const slow = setTimeout(() => failed('It’s taking longer than usual. Check your connection. It will appear here once it answers.'), 12000);
+  if (!window.claude?.use) { clearTimeout(slow); return failed('Open this page from Claude, signed in, to see your league.'); }
+  const user = await claude.use('user').catch(() => null);
+  db = await claude.use('db').catch(() => null);
+  if (!db) { clearTimeout(slow); return failed('Sign in to Claude, then open the link again.'); }
+  uid = await user?.id() ?? null; owner = await user?.isOwner() ?? false;
+  readOnly = !owner && await user?.can('data.write') === false;
+  const base = ['league', 'seasons', 'managers', 'pool', 'scores'].map(c => listen(db.collection(c), d => S[c] = byId(d), true));
+  base.push(listen(db.collection('log').orderBy('at', 'desc').limit(40), d => S.log = d.map(x => x.data()), true));
+  await Promise.all(base.map(b => b.got)); await follow();
+  clearTimeout(slow); ready = true; lastLock = editRound(); render(true); settle();
+}
+window.claude?.hot?.snapshot?.(() => ({ U }));
+window.claude?.hot?.ready ? claude.hot.ready(start) : start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
